@@ -1,0 +1,295 @@
+{
+  "recipe": {
+    "name": "Gingerbread",
+    "description": "Gingerbread loaf. Adapted from a Joy of Cooking-style formula; originally referenced from thefreshloaf.",
+    "prep_time_minutes": null,
+    "bake_time_minutes": 50,
+    "bake_temperature": 350,
+    "servings": null,
+    "difficulty": null,
+    "yield_description": "1 large or 3 small loaves",
+    "category_legacy": "Baking",
+    "tags_legacy": [
+      "gingerbread",
+      "loaf"
+    ],
+    "taxonomy": {
+      "categories": [
+        "Baking",
+        "Cake"
+      ],
+      "tags": [
+        "Gingerbread",
+        "Loaf"
+      ]
+    },
+    "sources": [
+      {
+        "type": "docx",
+        "file": "sources/Gingerbread.docx"
+      }
+    ],
+    "media": [
+      {
+        "type": "image",
+        "file": "images/gingerbread/image1.jpeg"
+      },
+      {
+        "type": "image",
+        "file": "images/gingerbread/image2.jpeg"
+      }
+    ],
+    "ingredient_sets": [
+      {
+        "name": "Dry ingredients",
+        "ingredients": [
+          {
+            "name": "All-purpose unbleached flour",
+            "quantity": 1.75,
+            "unit": "cup",
+            "notes": null,
+            "unit_abbreviation": "cup",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "All-purpose flour",
+              "taxonomy": [
+                "Flours"
+              ],
+              "legacy_category": "Flours"
+            }
+          },
+          {
+            "name": "Baking soda",
+            "quantity": 1.0,
+            "unit": "tsp",
+            "notes": null,
+            "unit_abbreviation": "tsp",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Baking soda",
+              "taxonomy": [
+                "Leavening"
+              ],
+              "legacy_category": "Leavening"
+            }
+          },
+          {
+            "name": "Ground ginger",
+            "quantity": 1.0,
+            "unit": "tbsp",
+            "notes": null,
+            "unit_abbreviation": "tbsp",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Ground ginger",
+              "taxonomy": [
+                "Spices"
+              ],
+              "legacy_category": "Spices"
+            }
+          },
+          {
+            "name": "Ground cinnamon",
+            "quantity": 2.0,
+            "unit": "tsp",
+            "notes": null,
+            "unit_abbreviation": "tsp",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Ground cinnamon",
+              "taxonomy": [
+                "Spices"
+              ],
+              "legacy_category": "Spices"
+            }
+          },
+          {
+            "name": "Ground cloves",
+            "quantity": 0.25,
+            "unit": "tsp",
+            "notes": null,
+            "unit_abbreviation": "tsp",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Ground cloves",
+              "taxonomy": [
+                "Spices"
+              ],
+              "legacy_category": "Spices"
+            }
+          },
+          {
+            "name": "Salt",
+            "quantity": 0.25,
+            "unit": "tsp",
+            "notes": "can be omitted if using salted butter",
+            "unit_abbreviation": "tsp",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Salt",
+              "taxonomy": [
+                "Seasoning"
+              ],
+              "legacy_category": "Seasoning"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Wet ingredients / add-ins",
+        "ingredients": [
+          {
+            "name": "Butter",
+            "quantity": 1.0,
+            "unit": "stick",
+            "notes": "8 tbsp",
+            "unit_abbreviation": "stick",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Butter",
+              "taxonomy": [
+                "Dairy"
+              ],
+              "legacy_category": "Dairy"
+            }
+          },
+          {
+            "name": "Egg",
+            "quantity": 1.0,
+            "unit": "count",
+            "notes": null,
+            "unit_abbreviation": "count",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Egg",
+              "taxonomy": [
+                "Eggs"
+              ],
+              "legacy_category": "Eggs"
+            }
+          },
+          {
+            "name": "Brown sugar",
+            "quantity": 0.5,
+            "unit": "cup",
+            "notes": null,
+            "unit_abbreviation": "cup",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Brown sugar",
+              "taxonomy": [
+                "Sweeteners"
+              ],
+              "legacy_category": "Sweeteners"
+            }
+          },
+          {
+            "name": "Molasses",
+            "quantity": 1.0,
+            "unit": "cup",
+            "notes": null,
+            "unit_abbreviation": "cup",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Molasses",
+              "taxonomy": [
+                "Sweeteners"
+              ],
+              "legacy_category": "Sweeteners"
+            }
+          },
+          {
+            "name": "Warm water",
+            "quantity": 0.5,
+            "unit": "cup",
+            "notes": null,
+            "unit_abbreviation": "cup",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Water",
+              "taxonomy": [
+                "Liquids"
+              ],
+              "legacy_category": "Liquids"
+            }
+          },
+          {
+            "name": "Crystallized ginger",
+            "quantity": 3.0,
+            "unit": "tbsp",
+            "notes": "optional",
+            "unit_abbreviation": "tbsp",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Crystallized ginger",
+              "taxonomy": [
+                "Add-ins"
+              ],
+              "legacy_category": "Add-ins"
+            }
+          },
+          {
+            "name": "Raisins or other dried fruit",
+            "quantity": 0.5,
+            "unit": "cup",
+            "notes": "optional",
+            "unit_abbreviation": "cup",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Raisins",
+              "taxonomy": [
+                "Add-ins"
+              ],
+              "legacy_category": "Add-ins"
+            }
+          }
+        ]
+      }
+    ],
+    "instructions": [
+      {
+        "step_number": 1,
+        "description": "Preheat oven to 350°F.",
+        "duration_minutes": null
+      },
+      {
+        "step_number": 2,
+        "description": "Combine butter, egg, brown sugar, and molasses; stir until combined.",
+        "duration_minutes": null
+      },
+      {
+        "step_number": 3,
+        "description": "Mix in dry ingredients, then add warm/hot water and stir until just combined.",
+        "duration_minutes": null
+      },
+      {
+        "step_number": 4,
+        "description": "Pour batter into greased baking pans.",
+        "duration_minutes": null
+      },
+      {
+        "step_number": 5,
+        "description": "Bake until toothpick comes out clean, 30–50 minutes.",
+        "duration_minutes": 50
+      },
+      {
+        "step_number": 6,
+        "description": "Cool at least 10 minutes before removing from pan.",
+        "duration_minutes": 10
+      }
+    ]
+  }
+}

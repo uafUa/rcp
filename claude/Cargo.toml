@@ -1,0 +1,43 @@
+[workspace]
+resolver = "2"
+members = [
+    "shared",
+    "server",
+    "client",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Recipe Management Team"]
+
+[workspace.dependencies]
+# gRPC and Protocol Buffers
+tonic = "0.12"
+prost = "0.13"
+prost-types = "0.13"
+tokio = { version = "1.42", features = ["full"] }
+tokio-stream = "0.1"
+
+# Database
+rusqlite = { version = "0.32", features = ["bundled"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = "0.3"
+
+# Image processing
+image = "0.25"
+
+# Utilities
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.0", features = ["v4", "serde"] }

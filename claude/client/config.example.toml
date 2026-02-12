@@ -1,0 +1,69 @@
+# Recipe Client Configuration Example
+# Copy this file to config.toml and modify as needed
+
+[server]
+# Server address (required)
+address = "http://127.0.0.1:50051"
+
+# Enable TLS for secure connections
+use_tls = false
+
+# TLS certificate path (if use_tls is true)
+# tls_cert_path = "/path/to/cert.pem"
+
+# Maximum message size in bytes (default: 4MB)
+max_message_size = 4194304
+
+[cache]
+# Enable client-side caching
+enabled = true
+
+# Recipe cache time-to-live in seconds (5 minutes)
+recipe_ttl_secs = 300
+
+# Search results cache TTL in seconds (2 minutes)
+search_ttl_secs = 120
+
+# Master ingredient cache TTL in seconds (10 minutes)
+ingredient_ttl_secs = 600
+
+# Baking form cache TTL in seconds (1 hour)
+form_ttl_secs = 3600
+
+# Maximum number of cached recipes
+max_cached_recipes = 100
+
+# Maximum number of cached search results
+max_cached_searches = 50
+
+# Maximum number of cached ingredients
+max_cached_ingredients = 500
+
+# Maximum number of cached forms
+max_cached_forms = 100
+
+[retry]
+# Enable automatic retries on connection failure
+enabled = true
+
+# Maximum number of retry attempts
+max_attempts = 3
+
+# Initial retry delay in milliseconds
+initial_delay_ms = 100
+
+# Maximum retry delay in milliseconds
+max_delay_ms = 5000
+
+# Backoff multiplier for exponential backoff
+backoff_multiplier = 2.0
+
+[timeout]
+# Default request timeout in seconds
+request_timeout_secs = 30
+
+# Upload timeout in seconds (for photo uploads)
+upload_timeout_secs = 120
+
+# Download timeout in seconds (for photo downloads)
+download_timeout_secs = 60

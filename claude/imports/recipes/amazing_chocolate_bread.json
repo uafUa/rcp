@@ -1,0 +1,177 @@
+{
+  "recipe": {
+    "name": "Amazing Chocolate Bread",
+    "description": "Rustic quick bread with dark chocolate. Source mentions fermented buttermilk (fil) or 3–4% yoghurt.",
+    "prep_time_minutes": null,
+    "bake_time_minutes": 45,
+    "bake_temperature": 200,
+    "servings": null,
+    "difficulty": null,
+    "yield_description": "1 loaf (approx. 5 cm tall dough ball before baking)",
+    "category_legacy": "Bread",
+    "tags_legacy": [
+      "quick bread",
+      "chocolate"
+    ],
+    "taxonomy": {
+      "categories": [
+        "Bread"
+      ],
+      "tags": [
+        "Chocolate",
+        "Quick bread"
+      ]
+    },
+    "sources": [
+      {
+        "type": "docx",
+        "file": "sources/Chocolate Bread.docx"
+      }
+    ],
+    "media": [
+      {
+        "type": "image",
+        "file": "images/amazing_chocolate_bread/image1.jpeg"
+      },
+      {
+        "type": "image",
+        "file": "images/amazing_chocolate_bread/image2.jpeg"
+      }
+    ],
+    "ingredient_sets": [
+      {
+        "name": null,
+        "ingredients": [
+          {
+            "name": "All-purpose flour",
+            "quantity": 7.5,
+            "unit": "dl",
+            "notes": "about 3 cups",
+            "unit_abbreviation": "dl",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "All-purpose flour",
+              "taxonomy": [
+                "Flours"
+              ],
+              "legacy_category": "Flours"
+            }
+          },
+          {
+            "name": "Baking soda",
+            "quantity": 1.0,
+            "unit": "tsp",
+            "notes": null,
+            "unit_abbreviation": "tsp",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Baking soda",
+              "taxonomy": [
+                "Leavening"
+              ],
+              "legacy_category": "Leavening"
+            }
+          },
+          {
+            "name": "Salt",
+            "quantity": 1.0,
+            "unit": "tsp",
+            "notes": null,
+            "unit_abbreviation": "tsp",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Salt",
+              "taxonomy": [
+                "Seasoning"
+              ],
+              "legacy_category": "Seasoning"
+            }
+          },
+          {
+            "name": "Sugar",
+            "quantity": 1.0,
+            "unit": "tbsp",
+            "notes": null,
+            "unit_abbreviation": "tbsp",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Sugar",
+              "taxonomy": [
+                "Sweeteners"
+              ],
+              "legacy_category": "Sweeteners"
+            }
+          },
+          {
+            "name": "Dark chocolate (chopped)",
+            "quantity": 100.0,
+            "unit": "g",
+            "notes": "3.4 oz",
+            "unit_abbreviation": "g",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Dark chocolate",
+              "taxonomy": [
+                "Chocolate"
+              ],
+              "legacy_category": "Chocolate"
+            }
+          },
+          {
+            "name": "Fermented buttermilk (fil) or yoghurt",
+            "quantity": 3.5,
+            "unit": "dl",
+            "notes": "about 1.5 cups; 3–4% fat yoghurt ok",
+            "unit_abbreviation": "dl",
+            "is_sub_recipe": false,
+            "sub_recipe_ref": null,
+            "master_ingredient": {
+              "name": "Buttermilk",
+              "taxonomy": [
+                "Dairy"
+              ],
+              "legacy_category": "Dairy"
+            }
+          }
+        ]
+      }
+    ],
+    "instructions": [
+      {
+        "step_number": 1,
+        "description": "Preheat oven to 200°C.",
+        "duration_minutes": null
+      },
+      {
+        "step_number": 2,
+        "description": "Mix all dry ingredients in a bowl (spoon).",
+        "duration_minutes": null
+      },
+      {
+        "step_number": 3,
+        "description": "Add buttermilk/fil/yoghurt gradually while mixing. When dough stiffens, mix by hand. Adjust with flour or dairy until it forms a compact ball that doesn’t stick.",
+        "duration_minutes": null
+      },
+      {
+        "step_number": 4,
+        "description": "Flatten ball slightly (~5 cm tall). Place on tray with baking paper dusted with flour. Score a cross with a sharp knife.",
+        "duration_minutes": null
+      },
+      {
+        "step_number": 5,
+        "description": "Bake 40–45 minutes.",
+        "duration_minutes": 45
+      },
+      {
+        "step_number": 6,
+        "description": "Wrap in a double cotton cloth for 30 minutes to soften crust.",
+        "duration_minutes": 30
+      }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+[package]
+name = "server"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "recipe-server"
+path = "src/main.rs"
+
+[dependencies]
+shared = { path = "../shared" }
+
+# gRPC
+tonic = { workspace = true }
+tonic-reflection = "0.12"
+tokio = { workspace = true }
+tokio-stream = { workspace = true }
+
+# Database
+rusqlite = { workspace = true }
+
+# Serialization
+serde = { workspace = true }
+serde_json = { workspace = true }
+toml = { workspace = true }
+
+# Error handling
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+
+# Logging
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+# Image processing
+image = { workspace = true }
+
+# Utilities
+chrono = { workspace = true }
+uuid = { workspace = true }

@@ -1,0 +1,671 @@
+syntax = "proto3";
+
+package recipe;
+
+// ==================== Service Definitions ====================
+
+service RecipeService {
+    // Basic CRUD operations
+    rpc CreateRecipe(Recipe) returns (CreateRecipeResponse);
+    rpc GetRecipe(GetRecipeRequest) returns (GetRecipeResponse);
+    rpc ListRecipes(ListRecipesRequest) returns (ListRecipesResponse);
+    rpc UpdateRecipe(Recipe) returns (UpdateRecipeResponse);
+    rpc DeleteRecipe(DeleteRecipeRequest) returns (DeleteRecipeResponse);
+
+    // Enhanced features
+    rpc SearchRecipes(SearchRequest) returns (SearchResponse);
+    rpc ScaleRecipe(ScaleRecipeRequest) returns (ScaleRecipeResponse);
+    rpc GenerateShoppingList(ShoppingListRequest) returns (ShoppingListResponse);
+
+    // Ingredient management
+    rpc GetMasterIngredient(GetMasterIngredientRequest) returns (GetMasterIngredientResponse);
+    rpc ListMasterIngredients(ListMasterIngredientsRequest) returns (ListMasterIngredientsResponse);
+    rpc CreateMasterIngredient(MasterIngredient) returns (CreateMasterIngredientResponse);
+    rpc UpdateMasterIngredient(MasterIngredient) returns (UpdateMasterIngredientResponse);
+
+    // Form management
+    rpc GetBakingForm(GetBakingFormRequest) returns (GetBakingFormResponse);
+    rpc ListBakingForms(ListBakingFormsRequest) returns (ListBakingFormsResponse);
+    rpc CreateBakingForm(BakingForm) returns (CreateBakingFormResponse);
+
+    // Measurement unit management
+    rpc ListMeasurementUnits(ListMeasurementUnitsRequest) returns (ListMeasurementUnitsResponse);
+    rpc GetMeasurementUnit(GetMeasurementUnitRequest) returns (GetMeasurementUnitResponse);
+    rpc CreateMeasurementUnit(MeasurementUnit) returns (CreateMeasurementUnitResponse);
+    rpc UpdateMeasurementUnit(MeasurementUnit) returns (UpdateMeasurementUnitResponse);
+    rpc DeleteMeasurementUnit(DeleteMeasurementUnitRequest) returns (DeleteMeasurementUnitResponse);
+    rpc ConvertUnit(ConvertUnitRequest) returns (ConvertUnitResponse);
+
+    // Photo management
+    rpc UploadPhoto(stream PhotoUploadChunk) returns (PhotoUploadResponse);
+    rpc GetPhoto(GetPhotoRequest) returns (stream PhotoChunk);
+    rpc DeletePhoto(DeletePhotoRequest) returns (DeletePhotoResponse);
+    rpc SetPrimaryPhoto(SetPrimaryPhotoRequest) returns (SetPrimaryPhotoResponse);
+
+    // Taxonomy management (categories & tags)
+    rpc ListTaxonomies(ListTaxonomiesRequest) returns (ListTaxonomiesResponse);
+    rpc GetTaxonomy(GetTaxonomyRequest) returns (GetTaxonomyResponse);
+    rpc CreateTaxonomy(CreateTaxonomyRequest) returns (CreateTaxonomyResponse);
+    rpc UpdateTaxonomy(UpdateTaxonomyRequest) returns (UpdateTaxonomyResponse);
+    rpc DeleteTaxonomy(DeleteTaxonomyRequest) returns (DeleteTaxonomyResponse);
+    rpc MoveTaxonomy(MoveTaxonomyRequest) returns (MoveTaxonomyResponse);
+}
+
+// ==================== Core Models ====================
+
+message Recipe {
+    optional int64 id = 1;
+    string name = 2;
+    optional string description = 3;
+    optional int32 prep_time_minutes = 4;
+    optional int32 bake_time_minutes = 5;
+    optional int32 bake_temperature = 6;
+    optional int32 servings = 7;
+    optional string category = 8;
+    optional string difficulty = 9;
+    repeated string tags = 10;
+    optional int64 original_form_id = 11;
+    optional string yield_description = 12;
+    repeated IngredientSet ingredient_sets = 13;
+    repeated Instruction instructions = 14;
+    repeated int64 photo_ids = 15;
+    optional int64 primary_photo_id = 16;
+    optional string created_at = 17;
+    optional string updated_at = 18;
+    repeated TaxonomyNode categories = 19;
+    repeated TaxonomyNode taxonomy_tags = 20;
+}
+
+message IngredientSet {
+    optional int64 id = 1;
+    optional string name = 2;
+    repeated Ingredient ingredients = 3;
+}
+
+message Ingredient {
+    optional int64 id = 1;
+    optional int64 master_ingredient_id = 2;
+    string name = 3;
+    double quantity = 4;
+    string unit = 5;
+    optional string notes = 6;
+    optional bool is_sub_recipe = 7;
+    optional int64 sub_recipe_id = 8;
+    optional int64 unit_id = 9;
+    optional MeasurementUnit measurement_unit = 10;
+    optional string sub_recipe_name = 11;
+    optional int32 sub_recipe_servings = 12;
+}
+
+message Instruction {
+    optional int64 id = 1;
+    int32 step_number = 2;
+    string description = 3;
+    optional int32 duration_minutes = 4;
+}
+
+message MasterIngredient {
+    optional int64 id = 1;
+    string name = 2;
+    optional string category = 3;
+    optional double density_g_ml = 4;
+    optional double protein_content = 5;
+    optional double fat_content = 6;
+    optional double moisture_content = 7;
+    optional string gluten_level = 8;
+    repeated string common_units = 9;
+    repeated Substitution substitutions = 10;
+    repeated TaxonomyNode ingredient_taxonomies = 11;
+}
+
+message Substitution {
+    string ingredient_name = 1;
+    double ratio = 2;
+    optional string notes = 3;
+}
+
+message BakingForm {
+    optional int64 id = 1;
+    string name = 2;
+    string shape = 3;
+    double volume_ml = 4;
+    double surface_area_cm2 = 5;
+    optional double diameter_cm = 6;
+    optional double length_cm = 7;
+    optional double width_cm = 8;
+    optional double height_cm = 9;
+    bool is_standard = 10;
+}
+
+// ==================== Taxonomy ====================
+
+enum TaxonomyType {
+    TAXONOMY_TYPE_UNSPECIFIED = 0;
+    TAXONOMY_TYPE_CATEGORY = 1;
+    TAXONOMY_TYPE_TAG = 2;
+    TAXONOMY_TYPE_INGREDIENT = 3;
+}
+
+enum DeleteTaxonomyStrategy {
+    DELETE_TAXONOMY_STRATEGY_UNSPECIFIED = 0;
+    DELETE_TAXONOMY_STRATEGY_REPARENT = 1;
+    DELETE_TAXONOMY_STRATEGY_CASCADE = 2;
+}
+
+message TaxonomyNode {
+    optional int64 id = 1;
+    TaxonomyType taxonomy_type = 2;
+    string name = 3;
+    optional int64 parent_id = 4;
+    optional string description = 5;
+    optional string icon = 6;
+    optional string color = 7;
+    int32 sort_order = 8;
+    repeated TaxonomyNode children = 9;
+    optional string full_path = 10;
+    optional int32 direct_recipe_count = 11;
+    optional int32 total_recipe_count = 12;
+}
+
+// ==================== Measurement Units ====================
+
+enum PhysicalEntity {
+    PHYSICAL_ENTITY_UNSPECIFIED = 0;
+    PHYSICAL_ENTITY_WEIGHT = 1;
+    PHYSICAL_ENTITY_VOLUME = 2;
+    PHYSICAL_ENTITY_COUNT = 3;
+    PHYSICAL_ENTITY_LENGTH = 4;
+    PHYSICAL_ENTITY_TEMPERATURE = 5;
+}
+
+message MeasurementUnit {
+    optional int64 id = 1;
+    string name = 2;
+    string abbreviation = 3;
+    PhysicalEntity physical_entity = 4;
+    double to_base_factor = 5;
+    optional string description = 6;
+    bool is_base_unit = 7;
+}
+
+message RecipePhoto {
+    int64 id = 1;
+    int64 recipe_id = 2;
+    string filename = 3;
+    string original_filename = 4;
+    int64 file_size_bytes = 5;
+    int32 width = 6;
+    int32 height = 7;
+    string mime_type = 8;
+    optional string description = 9;
+    int32 order_index = 10;
+    bool is_primary = 11;
+    string created_at = 12;
+}
+
+// ==================== Request/Response Messages ====================
+
+// Recipe CRUD
+message GetRecipeRequest {
+    int64 id = 1;
+}
+
+message GetRecipeResponse {
+    oneof result {
+        RecipeWithDetails recipe = 1;
+        string error = 2;
+    }
+}
+
+message RecipeWithDetails {
+    Recipe recipe = 1;
+    optional BakingForm original_form = 2;
+    repeated RecipePhoto photos = 3;
+}
+
+message ListRecipesRequest {
+    optional int32 limit = 1;
+    optional int32 offset = 2;
+}
+
+message ListRecipesResponse {
+    oneof result {
+        RecipeList recipes = 1;
+        string error = 2;
+    }
+}
+
+message RecipeList {
+    repeated RecipeSummary recipes = 1;
+    int32 total_count = 2;
+}
+
+message RecipeSummary {
+    int64 id = 1;
+    string name = 2;
+    optional string category = 3;
+    optional string difficulty = 4;
+    repeated string tags = 5;
+    optional int32 total_time_minutes = 6;
+    optional int32 servings = 7;
+    optional int64 primary_photo_id = 8;
+    repeated TaxonomyNode categories = 9;
+    repeated TaxonomyNode taxonomy_tags = 10;
+}
+
+message CreateRecipeResponse {
+    oneof result {
+        int64 id = 1;
+        string error = 2;
+    }
+}
+
+message UpdateRecipeResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}
+
+message DeleteRecipeRequest {
+    int64 id = 1;
+}
+
+message DeleteRecipeResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}
+
+// Search
+message SearchRequest {
+    optional string text_query = 1;
+    repeated string categories = 2;
+    repeated string difficulty_levels = 3;
+    repeated string tags = 4;
+    repeated string ingredients = 5;
+    optional int32 max_prep_time = 6;
+    optional int32 max_bake_time = 7;
+    optional int32 min_servings = 8;
+    optional int32 max_servings = 9;
+    repeated int64 category_ids = 10;
+    repeated int64 tag_ids = 11;
+}
+
+message SearchResponse {
+    oneof result {
+        SearchResults results = 1;
+        string error = 2;
+    }
+}
+
+message SearchResults {
+    repeated SearchResult recipes = 1;
+    int32 total_count = 2;
+}
+
+message SearchResult {
+    RecipeSummary recipe = 1;
+    double match_score = 2;
+    repeated string match_reasons = 3;
+}
+
+// Recipe Scaling
+message ScaleRecipeRequest {
+    int64 recipe_id = 1;
+    int64 target_form_id = 2;
+    optional double custom_scaling_factor = 3;
+}
+
+message ScaleRecipeResponse {
+    oneof result {
+        ScaledRecipe scaled_recipe = 1;
+        string error = 2;
+    }
+}
+
+message ScaledRecipe {
+    Recipe original_recipe = 1;
+    BakingForm original_form = 2;
+    BakingForm target_form = 3;
+    double scaling_factor = 4;
+    repeated IngredientSet scaled_ingredient_sets = 5;
+    BakingAdjustments baking_adjustments = 6;
+    repeated string warnings = 7;
+}
+
+message BakingAdjustments {
+    optional int32 adjusted_bake_time_minutes = 1;
+    optional int32 adjusted_temperature = 2;
+    repeated string notes = 3;
+}
+
+// Shopping List
+message ShoppingListRequest {
+    repeated ShoppingListRecipeItem recipes = 1;
+    optional string list_name = 2;
+}
+
+message ShoppingListRecipeItem {
+    int64 recipe_id = 1;
+    optional int64 target_form_id = 2;
+    int32 quantity = 3;
+}
+
+message ShoppingListResponse {
+    oneof result {
+        ShoppingList shopping_list = 1;
+        string error = 2;
+    }
+}
+
+message ShoppingList {
+    optional int64 id = 1;
+    string name = 2;
+    repeated ShoppingListRecipe recipes = 3;
+    repeated ConsolidatedIngredient consolidated_ingredients = 4;
+    string created_at = 5;
+}
+
+message ShoppingListRecipe {
+    int64 recipe_id = 1;
+    string recipe_name = 2;
+    optional BakingForm target_form = 3;
+    double scaling_factor = 4;
+    int32 quantity = 5;
+}
+
+message ConsolidatedIngredient {
+    optional int64 master_ingredient_id = 1;
+    string name = 2;
+    double total_quantity = 3;
+    string unit = 4;
+    string category = 5;
+    repeated string source_recipes = 6;
+    bool is_checked = 7;
+    optional int64 unit_id = 8;
+    optional MeasurementUnit measurement_unit = 9;
+}
+
+// Master Ingredients
+message GetMasterIngredientRequest {
+    int64 id = 1;
+}
+
+message GetMasterIngredientResponse {
+    oneof result {
+        MasterIngredient ingredient = 1;
+        string error = 2;
+    }
+}
+
+message ListMasterIngredientsRequest {
+    optional string category = 1;
+    optional string search_query = 2;
+    repeated int64 taxonomy_ids = 3;
+}
+
+message ListMasterIngredientsResponse {
+    oneof result {
+        MasterIngredientList ingredients = 1;
+        string error = 2;
+    }
+}
+
+message MasterIngredientList {
+    repeated MasterIngredient ingredients = 1;
+    int32 total_count = 2;
+}
+
+message CreateMasterIngredientResponse {
+    oneof result {
+        int64 id = 1;
+        string error = 2;
+    }
+}
+
+message UpdateMasterIngredientResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}
+
+// Baking Forms
+message GetBakingFormRequest {
+    int64 id = 1;
+}
+
+message GetBakingFormResponse {
+    oneof result {
+        BakingForm form = 1;
+        string error = 2;
+    }
+}
+
+message ListBakingFormsRequest {
+    optional bool standard_only = 1;
+}
+
+message ListBakingFormsResponse {
+    oneof result {
+        BakingFormList forms = 1;
+        string error = 2;
+    }
+}
+
+message BakingFormList {
+    repeated BakingForm forms = 1;
+    int32 total_count = 2;
+}
+
+message CreateBakingFormResponse {
+    oneof result {
+        int64 id = 1;
+        string error = 2;
+    }
+}
+
+// Measurement Units
+message GetMeasurementUnitRequest {
+    int64 id = 1;
+}
+
+message GetMeasurementUnitResponse {
+    oneof result {
+        MeasurementUnit unit = 1;
+        string error = 2;
+    }
+}
+
+message ListMeasurementUnitsRequest {
+    optional PhysicalEntity physical_entity = 1;
+}
+
+message ListMeasurementUnitsResponse {
+    oneof result {
+        MeasurementUnitList units = 1;
+        string error = 2;
+    }
+}
+
+message MeasurementUnitList {
+    repeated MeasurementUnit units = 1;
+    int32 total_count = 2;
+}
+
+message CreateMeasurementUnitResponse {
+    oneof result {
+        int64 id = 1;
+        string error = 2;
+    }
+}
+
+message UpdateMeasurementUnitResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}
+
+message DeleteMeasurementUnitRequest {
+    int64 id = 1;
+}
+
+message DeleteMeasurementUnitResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}
+
+message ConvertUnitRequest {
+    double amount = 1;
+    int64 from_unit_id = 2;
+    int64 to_unit_id = 3;
+}
+
+message ConvertUnitResponse {
+    oneof result {
+        ConvertUnitResult conversion = 1;
+        string error = 2;
+    }
+}
+
+message ConvertUnitResult {
+    double converted_amount = 1;
+    MeasurementUnit from_unit = 2;
+    MeasurementUnit to_unit = 3;
+}
+
+// Photos
+message PhotoUploadChunk {
+    int64 recipe_id = 1;
+    string original_filename = 2;
+    bytes chunk_data = 3;
+    int32 chunk_index = 4;
+    bool is_final_chunk = 5;
+    optional string description = 6;
+}
+
+message PhotoChunk {
+    bytes chunk_data = 1;
+    int32 chunk_index = 2;
+    bool is_final_chunk = 3;
+}
+
+message PhotoUploadResponse {
+    oneof result {
+        RecipePhoto photo = 1;
+        string error = 2;
+    }
+}
+
+message GetPhotoRequest {
+    int64 photo_id = 1;
+    bool thumbnail = 2;
+}
+
+message DeletePhotoRequest {
+    int64 photo_id = 1;
+}
+
+message DeletePhotoResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}
+
+message SetPrimaryPhotoRequest {
+    int64 recipe_id = 1;
+    int64 photo_id = 2;
+}
+
+message SetPrimaryPhotoResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}
+
+// Taxonomy CRUD
+message ListTaxonomiesRequest {
+    TaxonomyType taxonomy_type = 1;
+    optional int64 parent_id = 2;
+    bool include_tree = 3;
+    bool include_counts = 4;
+}
+
+message ListTaxonomiesResponse {
+    oneof result {
+        TaxonomyNodeList taxonomies = 1;
+        string error = 2;
+    }
+}
+
+message TaxonomyNodeList {
+    repeated TaxonomyNode nodes = 1;
+    int32 total_count = 2;
+}
+
+message GetTaxonomyRequest {
+    int64 id = 1;
+    bool include_ancestors = 2;
+    bool include_children = 3;
+}
+
+message GetTaxonomyResponse {
+    oneof result {
+        TaxonomyNode taxonomy = 1;
+        string error = 2;
+    }
+}
+
+message CreateTaxonomyRequest {
+    TaxonomyNode taxonomy = 1;
+}
+
+message CreateTaxonomyResponse {
+    oneof result {
+        int64 id = 1;
+        string error = 2;
+    }
+}
+
+message UpdateTaxonomyRequest {
+    TaxonomyNode taxonomy = 1;
+}
+
+message UpdateTaxonomyResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}
+
+message DeleteTaxonomyRequest {
+    int64 id = 1;
+    DeleteTaxonomyStrategy strategy = 2;
+}
+
+message DeleteTaxonomyResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}
+
+message MoveTaxonomyRequest {
+    int64 id = 1;
+    optional int64 new_parent_id = 2;
+    optional int32 new_sort_order = 3;
+}
+
+message MoveTaxonomyResponse {
+    oneof result {
+        bool success = 1;
+        string error = 2;
+    }
+}

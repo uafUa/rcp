@@ -1,0 +1,2018 @@
+// Recipe Management System - Slint UI
+// Modern, professional interface for managing recipes, ingredients, and baking forms
+
+import { Button, VerticalBox, HorizontalBox, ListView, LineEdit, ComboBox, ScrollView, TextEdit, CheckBox, Spinner, ProgressIndicator } from "std-widgets.slint";
+
+// ==================== Data Models ====================
+
+export struct RecipeSummaryData {
+    id: int,
+    name: string,
+    category: string,
+    difficulty: string,
+    tags: string,
+    total-time: int,
+    servings: int,
+    has-photo: bool,
+}
+
+export struct RecipeDetailData {
+    id: int,
+    name: string,
+    description: string,
+    prep-time: int,
+    bake-time: int,
+    bake-temp: int,
+    servings: int,
+    category: string,
+    difficulty: string,
+    tags: string,
+    yield-description: string,
+    form-name: string,
+    created-at: string,
+    updated-at: string,
+}
+
+export struct IngredientData {
+    id: int,
+    name: string,
+    quantity: float,
+    unit: string,
+    notes: string,
+    is-sub-recipe: bool,
+}
+
+export struct IngredientSetData {
+    id: int,
+    name: string,
+    ingredient-count: int,
+}
+
+export struct InstructionData {
+    step-number: int,
+    description: string,
+    duration: int,
+}
+
+export struct BakingFormData {
+    id: int,
+    name: string,
+    shape: string,
+    volume: float,
+    surface-area: float,
+    diameter: float,
+    length: float,
+    width: float,
+    height: float,
+    is-standard: bool,
+}
+
+export struct MasterIngredientData {
+    id: int,
+    name: string,
+    category: string,
+    density: float,
+    protein: float,
+    fat: float,
+    moisture: float,
+    gluten-level: string,
+    common-units: string,
+}
+
+export struct ShoppingListItemData {
+    name: string,
+    quantity: float,
+    unit: string,
+    category: string,
+    source-recipes: string,
+    is-checked: bool,
+}
+
+export struct ScaledRecipeData {
+    scaling-factor: float,
+    original-form: string,
+    target-form: string,
+    adjusted-bake-time: int,
+    adjusted-temp: int,
+    warnings: string,
+}
+
+// ==================== Theme and Colors ====================
+
+export global AppTheme {
+    // Primary colors
+    out property <color> primary-color: #2563eb;
+    out property <color> primary-hover: #1d4ed8;
+    out property <color> primary-light: #dbeafe;
+
+    // Secondary colors
+    out property <color> secondary-color: #64748b;
+    out property <color> secondary-hover: #475569;
+
+    // Background colors
+    out property <color> background: #ffffff;
+    out property <color> surface: #f8fafc;
+    out property <color> card-background: #ffffff;
+
+    // Text colors
+    out property <color> text-primary: #0f172a;
+    out property <color> text-secondary: #64748b;
+    out property <color> text-muted: #94a3b8;
+
+    // Border colors
+    out property <color> border-color: #e2e8f0;
+    out property <color> border-focus: #2563eb;
+
+    // Status colors
+    out property <color> success: #10b981;
+    out property <color> warning: #f59e0b;
+    out property <color> error: #ef4444;
+    out property <color> info: #3b82f6;
+
+    // Spacing
+    out property <length> spacing-xs: 4px;
+    out property <length> spacing-sm: 8px;
+    out property <length> spacing-md: 16px;
+    out property <length> spacing-lg: 24px;
+    out property <length> spacing-xl: 32px;
+
+    // Border radius
+    out property <length> radius-sm: 4px;
+    out property <length> radius-md: 8px;
+    out property <length> radius-lg: 12px;
+
+    // Shadows
+    out property <length> shadow-blur: 10px;
+}
+
+// ==================== Reusable Components ====================
+
+component Card inherits Rectangle {
+    background: AppTheme.card-background;
+    border-radius: AppTheme.radius-md;
+    border-width: 1px;
+    border-color: AppTheme.border-color;
+
+    drop-shadow-blur: AppTheme.shadow-blur;
+    drop-shadow-color: #00000010;
+    drop-shadow-offset-y: 2px;
+}
+
+component PrimaryButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    background: enabled ? AppTheme.primary-color : AppTheme.secondary-color;
+    border-radius: AppTheme.radius-sm;
+    height: 36px;
+    min-width: 100px;
+
+    states [
+        hover when touch-area.has-hover && enabled: {
+            background: AppTheme.primary-hover;
+        }
+    ]
+
+    touch-area := TouchArea {
+        clicked => {
+            if (root.enabled) {
+                root.clicked();
+            }
+        }
+    }
+
+    HorizontalBox {
+        alignment: center;
+        Text {
+            text: root.text;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 500;
+        }
+    }
+}
+
+component SecondaryButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    callback clicked;
+
+    background: AppTheme.surface;
+    border-radius: AppTheme.radius-sm;
+    border-width: 1px;
+    border-color: AppTheme.border-color;
+    height: 36px;
+    min-width: 100px;
+
+    states [
+        hover when touch-area.has-hover && enabled: {
+            background: AppTheme.primary-light;
+            border-color: AppTheme.primary-color;
+        }
+    ]
+
+    touch-area := TouchArea {
+        clicked => {
+            if (root.enabled) {
+                root.clicked();
+            }
+        }
+    }
+
+    HorizontalBox {
+        alignment: center;
+        Text {
+            text: root.text;
+            color: AppTheme.text-primary;
+            font-size: 14px;
+            font-weight: 500;
+        }
+    }
+}
+
+component SearchBar inherits Rectangle {
+    in property <string> placeholder: "Search...";
+    in-out property <string> text;
+    callback search-changed(string);
+
+    background: AppTheme.surface;
+    border-radius: AppTheme.radius-md;
+    border-width: 1px;
+    border-color: AppTheme.border-color;
+    height: 40px;
+
+    states [
+        focused when input.has-focus: {
+            border-color: AppTheme.border-focus;
+        }
+    ]
+
+    HorizontalBox {
+        padding: AppTheme.spacing-sm;
+        spacing: AppTheme.spacing-sm;
+
+        // Search icon placeholder
+        Text {
+            text: "🔍";
+            font-size: 16px;
+            vertical-alignment: center;
+        }
+
+        input := LineEdit {
+            text <=> root.text;
+            placeholder-text: root.placeholder;
+            horizontal-stretch: 1;
+            edited => {
+                root.search-changed(self.text);
+            }
+        }
+    }
+}
+
+component Badge inherits Rectangle {
+    in property <string> text;
+    in property <color> bg-color: AppTheme.primary-light;
+    in property <color> text-color: AppTheme.primary-color;
+
+    background: bg-color;
+    border-radius: 12px;
+    height: 24px;
+    min-width: 40px;
+
+    HorizontalBox {
+        padding-left: AppTheme.spacing-sm;
+        padding-right: AppTheme.spacing-sm;
+        alignment: center;
+
+        Text {
+            text: root.text;
+            color: root.text-color;
+            font-size: 12px;
+            font-weight: 500;
+        }
+    }
+}
+
+component StatusMessage inherits Rectangle {
+    in property <string> message;
+    in property <string> type: "info"; // info, success, warning, error
+    in property <bool> show: false;
+
+    visible: root.show;
+    background: type == "success" ? #10b98120 :
+                type == "warning" ? #f59e0b20 :
+                type == "error" ? #ef444420 : #3b82f620;
+    border-radius: AppTheme.radius-md;
+    border-width: 1px;
+    border-color: type == "success" ? AppTheme.success :
+                  type == "warning" ? AppTheme.warning :
+                  type == "error" ? AppTheme.error : AppTheme.info;
+    height: 40px;
+
+    HorizontalBox {
+        padding: AppTheme.spacing-md;
+        spacing: AppTheme.spacing-sm;
+
+        Text {
+            text: root.message;
+            color: type == "success" ? AppTheme.success :
+                   type == "warning" ? AppTheme.warning :
+                   type == "error" ? AppTheme.error : AppTheme.info;
+            font-size: 14px;
+            horizontal-stretch: 1;
+        }
+    }
+}
+
+// ==================== Navigation Bar ====================
+
+component NavigationBar inherits Rectangle {
+    in property <int> active-view: 0;
+    callback view-changed(int);
+
+    background: AppTheme.primary-color;
+    height: 60px;
+
+    HorizontalBox {
+        padding: AppTheme.spacing-md;
+        spacing: AppTheme.spacing-lg;
+
+        // Logo/Title
+        HorizontalBox {
+            spacing: AppTheme.spacing-sm;
+            width: 250px;
+
+            Rectangle {
+                width: 40px;
+                height: 40px;
+                background: #ffffff20;
+                border-radius: 8px;
+
+                Text {
+                    text: "🍰";
+                    font-size: 24px;
+                }
+            }
+
+            VerticalBox {
+                alignment: center;
+                Text {
+                    text: "Recipe Manager";
+                    color: #ffffff;
+                    font-size: 18px;
+                    font-weight: 700;
+                }
+            }
+        }
+
+        // Navigation Items
+        Rectangle {
+            horizontal-stretch: 1;
+
+            HorizontalBox {
+                spacing: AppTheme.spacing-sm;
+
+                nav-recipes := Rectangle {
+                    width: 100px;
+                    background: active-view == 0 ? #ffffff20 : transparent;
+                    border-radius: AppTheme.radius-sm;
+
+                    TouchArea {
+                        clicked => { root.view-changed(0); }
+                    }
+
+                    Text {
+                        text: "Recipes";
+                        color: #ffffff;
+                        font-size: 14px;
+                        font-weight: 500;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                nav-ingredients := Rectangle {
+                    width: 100px;
+                    background: active-view == 1 ? #ffffff20 : transparent;
+                    border-radius: AppTheme.radius-sm;
+
+                    TouchArea {
+                        clicked => { root.view-changed(1); }
+                    }
+
+                    Text {
+                        text: "Ingredients";
+                        color: #ffffff;
+                        font-size: 14px;
+                        font-weight: 500;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                nav-forms := Rectangle {
+                    width: 100px;
+                    background: active-view == 2 ? #ffffff20 : transparent;
+                    border-radius: AppTheme.radius-sm;
+
+                    TouchArea {
+                        clicked => { root.view-changed(2); }
+                    }
+
+                    Text {
+                        text: "Forms";
+                        color: #ffffff;
+                        font-size: 14px;
+                        font-weight: 500;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                nav-shopping := Rectangle {
+                    width: 120px;
+                    background: active-view == 3 ? #ffffff20 : transparent;
+                    border-radius: AppTheme.radius-sm;
+
+                    TouchArea {
+                        clicked => { root.view-changed(3); }
+                    }
+
+                    Text {
+                        text: "Shopping List";
+                        color: #ffffff;
+                        font-size: 14px;
+                        font-weight: 500;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+
+        // Connection Status
+        Rectangle {
+            width: 120px;
+
+            HorizontalBox {
+                spacing: AppTheme.spacing-xs;
+                alignment: end;
+
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    background: AppTheme.success;
+                    border-radius: 4px;
+                }
+
+                Text {
+                    text: "Connected";
+                    color: #ffffff;
+                    font-size: 12px;
+                }
+            }
+        }
+    }
+}
+
+// ==================== Recipe List View ====================
+
+component RecipeListView inherits Rectangle {
+    in property <[RecipeSummaryData]> recipes;
+    in property <bool> loading: false;
+    in property <string> error-message;
+    in property <int> total-count;
+
+    callback recipe-selected(int);
+    callback search-changed(string);
+    callback filter-changed(string, string);
+    callback refresh-requested();
+    callback create-recipe();
+
+    background: AppTheme.surface;
+
+    VerticalBox {
+        padding: AppTheme.spacing-lg;
+        spacing: AppTheme.spacing-md;
+
+        // Header
+        HorizontalBox {
+            spacing: AppTheme.spacing-md;
+
+            VerticalBox {
+                spacing: 4px;
+                horizontal-stretch: 1;
+
+                Text {
+                    text: "Recipes";
+                    font-size: 24px;
+                    font-weight: 700;
+                    color: AppTheme.text-primary;
+                }
+
+                Text {
+                    text: total-count + " recipes found";
+                    font-size: 14px;
+                    color: AppTheme.text-secondary;
+                }
+            }
+
+            PrimaryButton {
+                text: "+ New Recipe";
+                clicked => { root.create-recipe(); }
+            }
+
+            SecondaryButton {
+                text: "Refresh";
+                clicked => { root.refresh-requested(); }
+            }
+        }
+
+        // Status message
+        if error-message != "": StatusMessage {
+            message: error-message;
+            type: "error";
+            show: true;
+        }
+
+        // Search and Filters
+        Card {
+            height: 100px;
+
+            HorizontalBox {
+                padding: AppTheme.spacing-md;
+                spacing: AppTheme.spacing-md;
+
+                VerticalBox {
+                    spacing: AppTheme.spacing-xs;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: "Search";
+                        font-size: 12px;
+                        color: AppTheme.text-secondary;
+                    }
+
+                    SearchBar {
+                        placeholder: "Search recipes...";
+                        search-changed(text) => {
+                            root.search-changed(text);
+                        }
+                    }
+                }
+
+                VerticalBox {
+                    spacing: AppTheme.spacing-xs;
+                    width: 180px;
+
+                    Text {
+                        text: "Category";
+                        font-size: 12px;
+                        color: AppTheme.text-secondary;
+                    }
+
+                    ComboBox {
+                        model: ["All", "Bread", "Cake", "Pastry", "Cookies", "Other"];
+                        current-value: "All";
+                        selected(value) => {
+                            root.filter-changed("category", value);
+                        }
+                    }
+                }
+
+                VerticalBox {
+                    spacing: AppTheme.spacing-xs;
+                    width: 150px;
+
+                    Text {
+                        text: "Difficulty";
+                        font-size: 12px;
+                        color: AppTheme.text-secondary;
+                    }
+
+                    ComboBox {
+                        model: ["All", "Easy", "Medium", "Hard", "Expert"];
+                        current-value: "All";
+                        selected(value) => {
+                            root.filter-changed("difficulty", value);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Loading indicator
+        if loading: HorizontalBox {
+            alignment: center;
+            Spinner {
+                indeterminate: true;
+            }
+        }
+
+        // Recipe List
+        if !loading: Card {
+            vertical-stretch: 1;
+
+            ScrollView {
+                VerticalBox {
+                    spacing: 0;
+
+                    for recipe[index] in recipes: Rectangle {
+                        height: 80px;
+                        background: touch-area.has-hover ? AppTheme.surface : transparent;
+                        border-width: 0px;
+                        border-color: AppTheme.border-color;
+
+                        if index > 0: Rectangle {
+                            height: 1px;
+                            background: AppTheme.border-color;
+                            y: 0;
+                        }
+
+                        touch-area := TouchArea {
+                            clicked => {
+                                root.recipe-selected(recipe.id);
+                            }
+                        }
+
+                        HorizontalBox {
+                            padding: AppTheme.spacing-md;
+                            spacing: AppTheme.spacing-md;
+
+                            // Photo placeholder
+                            Rectangle {
+                                width: 60px;
+                                height: 60px;
+                                background: AppTheme.primary-light;
+                                border-radius: AppTheme.radius-sm;
+
+                                if recipe.has-photo: Text {
+                                    text: "📷";
+                                    font-size: 24px;
+                                }
+
+                                if !recipe.has-photo: Text {
+                                    text: "🍰";
+                                    font-size: 24px;
+                                }
+                            }
+
+                            // Recipe info
+                            VerticalBox {
+                                spacing: 4px;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: recipe.name;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    color: AppTheme.text-primary;
+                                }
+
+                                HorizontalBox {
+                                    spacing: AppTheme.spacing-sm;
+
+                                    if recipe.category != "": Badge {
+                                        text: recipe.category;
+                                        bg-color: AppTheme.primary-light;
+                                        text-color: AppTheme.primary-color;
+                                    }
+
+                                    if recipe.difficulty != "": Badge {
+                                        text: recipe.difficulty;
+                                        bg-color: AppTheme.surface;
+                                        text-color: AppTheme.text-secondary;
+                                    }
+
+                                    if recipe.total-time > 0: Text {
+                                        text: recipe.total-time + " min";
+                                        font-size: 12px;
+                                        color: AppTheme.text-muted;
+                                    }
+
+                                    if recipe.servings > 0: Text {
+                                        text: "• " + recipe.servings + " servings";
+                                        font-size: 12px;
+                                        color: AppTheme.text-muted;
+                                    }
+                                }
+
+                                if recipe.tags != "": Text {
+                                    text: recipe.tags;
+                                    font-size: 12px;
+                                    color: AppTheme.text-muted;
+                                    overflow: elide;
+                                }
+                            }
+
+                            // Arrow
+                            Text {
+                                text: "›";
+                                font-size: 24px;
+                                color: AppTheme.text-muted;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    if recipes.length == 0 && !loading: Rectangle {
+                        height: 200px;
+
+                        VerticalBox {
+                            alignment: center;
+                            spacing: AppTheme.spacing-md;
+
+                            Text {
+                                text: "No recipes found";
+                                font-size: 16px;
+                                color: AppTheme.text-muted;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Create your first recipe to get started";
+                                font-size: 14px;
+                                color: AppTheme.text-muted;
+                                horizontal-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ==================== Recipe Detail View ====================
+
+component RecipeDetailView inherits Rectangle {
+    in property <RecipeDetailData> recipe;
+    in property <[IngredientSetData]> ingredient-sets;
+    in property <[InstructionData]> instructions;
+    in property <bool> loading: false;
+
+    callback back-clicked();
+    callback edit-clicked();
+    callback delete-clicked();
+    callback scale-clicked();
+    callback export-clicked();
+
+    background: AppTheme.surface;
+
+    VerticalBox {
+        padding: 0;
+        spacing: 0;
+
+        // Header
+        Rectangle {
+            height: 60px;
+            background: AppTheme.card-background;
+            border-width: 0px;
+            border-color: AppTheme.border-color;
+
+            HorizontalBox {
+                padding: AppTheme.spacing-lg;
+                spacing: AppTheme.spacing-md;
+
+                SecondaryButton {
+                    text: "← Back";
+                    width: 100px;
+                    clicked => { root.back-clicked(); }
+                }
+
+                VerticalBox {
+                    horizontal-stretch: 1;
+                    alignment: center;
+
+                    Text {
+                        text: recipe.name;
+                        font-size: 20px;
+                        font-weight: 700;
+                        color: AppTheme.text-primary;
+                    }
+                }
+
+                SecondaryButton {
+                    text: "Scale Recipe";
+                    clicked => { root.scale-clicked(); }
+                }
+
+                SecondaryButton {
+                    text: "Edit";
+                    clicked => { root.edit-clicked(); }
+                }
+
+                SecondaryButton {
+                    text: "Delete";
+                    clicked => { root.delete-clicked(); }
+                }
+            }
+        }
+
+        // Content
+        ScrollView {
+            vertical-stretch: 1;
+
+            VerticalBox {
+                padding: AppTheme.spacing-lg;
+                spacing: AppTheme.spacing-lg;
+
+                // Recipe Info Card
+                Card {
+                    VerticalBox {
+                        padding: AppTheme.spacing-lg;
+                        spacing: AppTheme.spacing-md;
+
+                        // Photo placeholder
+                        Rectangle {
+                            height: 300px;
+                            background: AppTheme.primary-light;
+                            border-radius: AppTheme.radius-md;
+
+                            Text {
+                                text: "📷 Recipe Photo";
+                                font-size: 24px;
+                                color: AppTheme.text-muted;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        // Description
+                        if recipe.description != "": VerticalBox {
+                            spacing: AppTheme.spacing-xs;
+
+                            Text {
+                                text: "Description";
+                                font-size: 14px;
+                                font-weight: 600;
+                                color: AppTheme.text-secondary;
+                            }
+
+                            Text {
+                                text: recipe.description;
+                                font-size: 14px;
+                                color: AppTheme.text-primary;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        // Recipe Details
+                        HorizontalBox {
+                            spacing: AppTheme.spacing-lg;
+
+                            VerticalBox {
+                                spacing: 4px;
+
+                                Text {
+                                    text: "Prep Time";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: recipe.prep-time + " min";
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+
+                            VerticalBox {
+                                spacing: 4px;
+
+                                Text {
+                                    text: "Bake Time";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: recipe.bake-time + " min";
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+
+                            VerticalBox {
+                                spacing: 4px;
+
+                                Text {
+                                    text: "Temperature";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: recipe.bake-temp + "°C";
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+
+                            VerticalBox {
+                                spacing: 4px;
+
+                                Text {
+                                    text: "Servings";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: recipe.servings;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+                        }
+
+                        // Category, Difficulty, Tags
+                        HorizontalBox {
+                            spacing: AppTheme.spacing-sm;
+
+                            if recipe.category != "": Badge {
+                                text: recipe.category;
+                            }
+
+                            if recipe.difficulty != "": Badge {
+                                text: recipe.difficulty;
+                                bg-color: AppTheme.surface;
+                                text-color: AppTheme.text-secondary;
+                            }
+                        }
+
+                        if recipe.form-name != "": VerticalBox {
+                            spacing: 4px;
+
+                            Text {
+                                text: "Baking Form";
+                                font-size: 12px;
+                                color: AppTheme.text-secondary;
+                            }
+                            Text {
+                                text: recipe.form-name;
+                                font-size: 14px;
+                                color: AppTheme.text-primary;
+                            }
+                        }
+                    }
+                }
+
+                // Ingredients Card
+                Card {
+                    VerticalBox {
+                        padding: AppTheme.spacing-lg;
+                        spacing: AppTheme.spacing-md;
+
+                        Text {
+                            text: "Ingredients";
+                            font-size: 18px;
+                            font-weight: 700;
+                            color: AppTheme.text-primary;
+                        }
+
+                        for set in ingredient-sets: VerticalBox {
+                            spacing: AppTheme.spacing-sm;
+
+                            if set.name != "": Text {
+                                text: set.name;
+                                font-size: 14px;
+                                font-weight: 600;
+                                color: AppTheme.text-secondary;
+                            }
+
+                            Text {
+                                text: set.ingredient-count + " ingredients";
+                                font-size: 12px;
+                                color: AppTheme.text-muted;
+                            }
+                        }
+
+                        if ingredient-sets.length == 0: Text {
+                            text: "No ingredients specified";
+                            font-size: 14px;
+                            color: AppTheme.text-muted;
+                        }
+                    }
+                }
+
+                // Instructions Card
+                Card {
+                    VerticalBox {
+                        padding: AppTheme.spacing-lg;
+                        spacing: AppTheme.spacing-md;
+
+                        Text {
+                            text: "Instructions";
+                            font-size: 18px;
+                            font-weight: 700;
+                            color: AppTheme.text-primary;
+                        }
+
+                        for instruction in instructions: HorizontalBox {
+                            spacing: AppTheme.spacing-md;
+
+                            Rectangle {
+                                width: 32px;
+                                height: 32px;
+                                background: AppTheme.primary-color;
+                                border-radius: 16px;
+
+                                Text {
+                                    text: instruction.step-number;
+                                    color: #ffffff;
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            VerticalBox {
+                                spacing: 4px;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: instruction.description;
+                                    font-size: 14px;
+                                    color: AppTheme.text-primary;
+                                    wrap: word-wrap;
+                                }
+
+                                if instruction.duration > 0: Text {
+                                    text: "Duration: " + instruction.duration + " minutes";
+                                    font-size: 12px;
+                                    color: AppTheme.text-muted;
+                                }
+                            }
+                        }
+
+                        if instructions.length == 0: Text {
+                            text: "No instructions specified";
+                            font-size: 14px;
+                            color: AppTheme.text-muted;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ==================== Recipe Scaling View ====================
+
+component RecipeScalingView inherits Rectangle {
+    in property <RecipeDetailData> recipe;
+    in property <[BakingFormData]> forms;
+    in property <ScaledRecipeData> scaled-data;
+    in property <int> selected-form-index: -1;
+    in property <bool> calculating: false;
+
+    callback back-clicked();
+    callback form-selected(int);
+    callback calculate-scaling();
+    callback apply-scaling();
+
+    background: AppTheme.surface;
+
+    VerticalBox {
+        padding: 0;
+        spacing: 0;
+
+        // Header
+        Rectangle {
+            height: 60px;
+            background: AppTheme.card-background;
+            border-width: 0px;
+            border-color: AppTheme.border-color;
+
+            HorizontalBox {
+                padding: AppTheme.spacing-lg;
+                spacing: AppTheme.spacing-md;
+
+                SecondaryButton {
+                    text: "← Back";
+                    width: 100px;
+                    clicked => { root.back-clicked(); }
+                }
+
+                VerticalBox {
+                    horizontal-stretch: 1;
+                    alignment: center;
+
+                    Text {
+                        text: "Scale Recipe: " + recipe.name;
+                        font-size: 20px;
+                        font-weight: 700;
+                        color: AppTheme.text-primary;
+                    }
+                }
+            }
+        }
+
+        // Content
+        ScrollView {
+            vertical-stretch: 1;
+
+            VerticalBox {
+                padding: AppTheme.spacing-lg;
+                spacing: AppTheme.spacing-lg;
+
+                // Original Recipe Info
+                Card {
+                    VerticalBox {
+                        padding: AppTheme.spacing-lg;
+                        spacing: AppTheme.spacing-md;
+
+                        Text {
+                            text: "Original Recipe";
+                            font-size: 18px;
+                            font-weight: 700;
+                            color: AppTheme.text-primary;
+                        }
+
+                        HorizontalBox {
+                            spacing: AppTheme.spacing-lg;
+
+                            VerticalBox {
+                                spacing: 4px;
+                                Text {
+                                    text: "Form";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: recipe.form-name != "" ? recipe.form-name : "Not specified";
+                                    font-size: 14px;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+
+                            VerticalBox {
+                                spacing: 4px;
+                                Text {
+                                    text: "Servings";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: recipe.servings;
+                                    font-size: 14px;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Target Form Selection
+                Card {
+                    VerticalBox {
+                        padding: AppTheme.spacing-lg;
+                        spacing: AppTheme.spacing-md;
+
+                        Text {
+                            text: "Select Target Form";
+                            font-size: 18px;
+                            font-weight: 700;
+                            color: AppTheme.text-primary;
+                        }
+
+                        ScrollView {
+                            height: 300px;
+
+                            VerticalBox {
+                                spacing: AppTheme.spacing-sm;
+
+                                for form[index] in forms: Rectangle {
+                                    height: 70px;
+                                    background: selected-form-index == index ? AppTheme.primary-light :
+                                               touch-area.has-hover ? AppTheme.surface : transparent;
+                                    border-radius: AppTheme.radius-sm;
+                                    border-width: selected-form-index == index ? 2px : 1px;
+                                    border-color: selected-form-index == index ? AppTheme.primary-color : AppTheme.border-color;
+
+                                    touch-area := TouchArea {
+                                        clicked => {
+                                            root.form-selected(index);
+                                        }
+                                    }
+
+                                    HorizontalBox {
+                                        padding: AppTheme.spacing-md;
+                                        spacing: AppTheme.spacing-md;
+
+                                        VerticalBox {
+                                            spacing: 4px;
+                                            horizontal-stretch: 1;
+
+                                            Text {
+                                                text: form.name;
+                                                font-size: 16px;
+                                                font-weight: 600;
+                                                color: AppTheme.text-primary;
+                                            }
+
+                                            HorizontalBox {
+                                                spacing: AppTheme.spacing-sm;
+
+                                                Text {
+                                                    text: form.shape;
+                                                    font-size: 12px;
+                                                    color: AppTheme.text-muted;
+                                                }
+
+                                                Text {
+                                                    text: "• " + form.volume + " ml";
+                                                    font-size: 12px;
+                                                    color: AppTheme.text-muted;
+                                                }
+
+                                                if form.diameter > 0: Text {
+                                                    text: "• ⌀ " + form.diameter + " cm";
+                                                    font-size: 12px;
+                                                    color: AppTheme.text-muted;
+                                                }
+                                            }
+                                        }
+
+                                        if selected-form-index == index: Text {
+                                            text: "✓";
+                                            font-size: 24px;
+                                            color: AppTheme.primary-color;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        PrimaryButton {
+                            text: "Calculate Scaling";
+                            enabled: selected-form-index >= 0 && !calculating;
+                            clicked => { root.calculate-scaling(); }
+                        }
+                    }
+                }
+
+                // Scaled Results
+                if scaled-data.scaling-factor > 0: Card {
+                    VerticalBox {
+                        padding: AppTheme.spacing-lg;
+                        spacing: AppTheme.spacing-md;
+
+                        Text {
+                            text: "Scaling Results";
+                            font-size: 18px;
+                            font-weight: 700;
+                            color: AppTheme.text-primary;
+                        }
+
+                        Rectangle {
+                            height: 80px;
+                            background: AppTheme.primary-light;
+                            border-radius: AppTheme.radius-md;
+
+                            VerticalBox {
+                                alignment: center;
+                                spacing: 4px;
+
+                                Text {
+                                    text: "Scaling Factor";
+                                    font-size: 14px;
+                                    color: AppTheme.text-secondary;
+                                }
+
+                                Text {
+                                    text: scaled-data.scaling-factor + "x";
+                                    font-size: 32px;
+                                    font-weight: 700;
+                                    color: AppTheme.primary-color;
+                                }
+                            }
+                        }
+
+                        HorizontalBox {
+                            spacing: AppTheme.spacing-lg;
+
+                            VerticalBox {
+                                spacing: 4px;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: "From";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: scaled-data.original-form;
+                                    font-size: 14px;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+
+                            Text {
+                                text: "→";
+                                font-size: 24px;
+                                color: AppTheme.text-muted;
+                            }
+
+                            VerticalBox {
+                                spacing: 4px;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: "To";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: scaled-data.target-form;
+                                    font-size: 14px;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+                        }
+
+                        if scaled-data.adjusted-bake-time > 0: HorizontalBox {
+                            spacing: AppTheme.spacing-lg;
+
+                            VerticalBox {
+                                spacing: 4px;
+
+                                Text {
+                                    text: "Adjusted Bake Time";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: scaled-data.adjusted-bake-time + " min";
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+
+                            VerticalBox {
+                                spacing: 4px;
+
+                                Text {
+                                    text: "Adjusted Temperature";
+                                    font-size: 12px;
+                                    color: AppTheme.text-secondary;
+                                }
+                                Text {
+                                    text: scaled-data.adjusted-temp + "°C";
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    color: AppTheme.text-primary;
+                                }
+                            }
+                        }
+
+                        if scaled-data.warnings != "": Rectangle {
+                            background: #f59e0b20;
+                            border-radius: AppTheme.radius-sm;
+                            border-width: 1px;
+                            border-color: AppTheme.warning;
+
+                            VerticalBox {
+                                padding: AppTheme.spacing-md;
+                                spacing: AppTheme.spacing-xs;
+
+                                Text {
+                                    text: "⚠ Warnings";
+                                    font-size: 14px;
+                                    font-weight: 600;
+                                    color: AppTheme.warning;
+                                }
+
+                                Text {
+                                    text: scaled-data.warnings;
+                                    font-size: 12px;
+                                    color: AppTheme.warning;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+
+                        PrimaryButton {
+                            text: "Apply Scaling";
+                            clicked => { root.apply-scaling(); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ==================== Shopping List View ====================
+
+component ShoppingListView inherits Rectangle {
+    in property <[ShoppingListItemData]> items;
+    in property <string> list-name: "My Shopping List";
+    in property <bool> loading: false;
+
+    callback item-checked(int, bool);
+    callback clear-list();
+    callback export-list();
+    callback add-recipe();
+
+    background: AppTheme.surface;
+
+    VerticalBox {
+        padding: AppTheme.spacing-lg;
+        spacing: AppTheme.spacing-md;
+
+        // Header
+        HorizontalBox {
+            spacing: AppTheme.spacing-md;
+
+            VerticalBox {
+                spacing: 4px;
+                horizontal-stretch: 1;
+
+                Text {
+                    text: list-name;
+                    font-size: 24px;
+                    font-weight: 700;
+                    color: AppTheme.text-primary;
+                }
+
+                Text {
+                    text: items.length + " items";
+                    font-size: 14px;
+                    color: AppTheme.text-secondary;
+                }
+            }
+
+            PrimaryButton {
+                text: "+ Add Recipe";
+                clicked => { root.add-recipe(); }
+            }
+
+            SecondaryButton {
+                text: "Export";
+                clicked => { root.export-list(); }
+            }
+
+            SecondaryButton {
+                text: "Clear";
+                clicked => { root.clear-list(); }
+            }
+        }
+
+        // Shopping List
+        Card {
+            vertical-stretch: 1;
+
+            ScrollView {
+                VerticalBox {
+                    spacing: 0;
+
+                    for item[index] in items: Rectangle {
+                        height: 70px;
+                        background: touch-area.has-hover ? AppTheme.surface : transparent;
+
+                        if index > 0: Rectangle {
+                            height: 1px;
+                            background: AppTheme.border-color;
+                            y: 0;
+                        }
+
+                        touch-area := TouchArea { }
+
+                        HorizontalBox {
+                            padding: AppTheme.spacing-md;
+                            spacing: AppTheme.spacing-md;
+
+                            CheckBox {
+                                checked: item.is-checked;
+                                toggled => {
+                                    root.item-checked(index, self.checked);
+                                }
+                            }
+
+                            VerticalBox {
+                                spacing: 4px;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: item.name;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    color: item.is-checked ? AppTheme.text-muted : AppTheme.text-primary;
+                                }
+
+                                HorizontalBox {
+                                    spacing: AppTheme.spacing-sm;
+
+                                    Text {
+                                        text: item.quantity + " " + item.unit;
+                                        font-size: 14px;
+                                        color: AppTheme.text-secondary;
+                                    }
+
+                                    if item.category != "": Badge {
+                                        text: item.category;
+                                        bg-color: AppTheme.surface;
+                                        text-color: AppTheme.text-secondary;
+                                    }
+                                }
+
+                                if item.source-recipes != "": Text {
+                                    text: "From: " + item.source-recipes;
+                                    font-size: 12px;
+                                    color: AppTheme.text-muted;
+                                }
+                            }
+                        }
+                    }
+
+                    if items.length == 0: Rectangle {
+                        height: 200px;
+
+                        VerticalBox {
+                            alignment: center;
+                            spacing: AppTheme.spacing-md;
+
+                            Text {
+                                text: "Shopping list is empty";
+                                font-size: 16px;
+                                color: AppTheme.text-muted;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Add recipes to generate a shopping list";
+                                font-size: 14px;
+                                color: AppTheme.text-muted;
+                                horizontal-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ==================== Master Ingredients View ====================
+
+component MasterIngredientsView inherits Rectangle {
+    in property <[MasterIngredientData]> ingredients;
+    in property <bool> loading: false;
+    in property <int> total-count;
+
+    callback ingredient-selected(int);
+    callback search-changed(string);
+    callback filter-changed(string);
+    callback create-ingredient();
+    callback refresh-requested();
+
+    background: AppTheme.surface;
+
+    VerticalBox {
+        padding: AppTheme.spacing-lg;
+        spacing: AppTheme.spacing-md;
+
+        // Header
+        HorizontalBox {
+            spacing: AppTheme.spacing-md;
+
+            VerticalBox {
+                spacing: 4px;
+                horizontal-stretch: 1;
+
+                Text {
+                    text: "Master Ingredients";
+                    font-size: 24px;
+                    font-weight: 700;
+                    color: AppTheme.text-primary;
+                }
+
+                Text {
+                    text: total-count + " ingredients";
+                    font-size: 14px;
+                    color: AppTheme.text-secondary;
+                }
+            }
+
+            PrimaryButton {
+                text: "+ New Ingredient";
+                clicked => { root.create-ingredient(); }
+            }
+
+            SecondaryButton {
+                text: "Refresh";
+                clicked => { root.refresh-requested(); }
+            }
+        }
+
+        // Search and Filter
+        Card {
+            height: 100px;
+
+            HorizontalBox {
+                padding: AppTheme.spacing-md;
+                spacing: AppTheme.spacing-md;
+
+                VerticalBox {
+                    spacing: AppTheme.spacing-xs;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: "Search";
+                        font-size: 12px;
+                        color: AppTheme.text-secondary;
+                    }
+
+                    SearchBar {
+                        placeholder: "Search ingredients...";
+                        search-changed(text) => {
+                            root.search-changed(text);
+                        }
+                    }
+                }
+
+                VerticalBox {
+                    spacing: AppTheme.spacing-xs;
+                    width: 200px;
+
+                    Text {
+                        text: "Category";
+                        font-size: 12px;
+                        color: AppTheme.text-secondary;
+                    }
+
+                    ComboBox {
+                        model: ["All", "Flour", "Sugar", "Fat", "Dairy", "Eggs", "Leavening", "Flavorings", "Other"];
+                        current-value: "All";
+                        selected(value) => {
+                            root.filter-changed(value);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Loading
+        if loading: HorizontalBox {
+            alignment: center;
+            Spinner {
+                indeterminate: true;
+            }
+        }
+
+        // Ingredients List
+        if !loading: Card {
+            vertical-stretch: 1;
+
+            ScrollView {
+                VerticalBox {
+                    spacing: 0;
+
+                    for ingredient[index] in ingredients: Rectangle {
+                        height: 80px;
+                        background: touch-area.has-hover ? AppTheme.surface : transparent;
+
+                        if index > 0: Rectangle {
+                            height: 1px;
+                            background: AppTheme.border-color;
+                            y: 0;
+                        }
+
+                        touch-area := TouchArea {
+                            clicked => {
+                                root.ingredient-selected(ingredient.id);
+                            }
+                        }
+
+                        HorizontalBox {
+                            padding: AppTheme.spacing-md;
+                            spacing: AppTheme.spacing-md;
+
+                            VerticalBox {
+                                spacing: 4px;
+                                horizontal-stretch: 1;
+
+                                Text {
+                                    text: ingredient.name;
+                                    font-size: 16px;
+                                    font-weight: 600;
+                                    color: AppTheme.text-primary;
+                                }
+
+                                HorizontalBox {
+                                    spacing: AppTheme.spacing-sm;
+
+                                    if ingredient.category != "": Badge {
+                                        text: ingredient.category;
+                                        bg-color: AppTheme.primary-light;
+                                        text-color: AppTheme.primary-color;
+                                    }
+
+                                    if ingredient.gluten-level != "": Text {
+                                        text: "Gluten: " + ingredient.gluten-level;
+                                        font-size: 12px;
+                                        color: AppTheme.text-muted;
+                                    }
+
+                                    if ingredient.protein > 0: Text {
+                                        text: "• Protein: " + ingredient.protein + "%";
+                                        font-size: 12px;
+                                        color: AppTheme.text-muted;
+                                    }
+                                }
+
+                                if ingredient.common-units != "": Text {
+                                    text: "Units: " + ingredient.common-units;
+                                    font-size: 12px;
+                                    color: AppTheme.text-muted;
+                                }
+                            }
+
+                            Text {
+                                text: "›";
+                                font-size: 24px;
+                                color: AppTheme.text-muted;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    if ingredients.length == 0: Rectangle {
+                        height: 200px;
+
+                        VerticalBox {
+                            alignment: center;
+                            spacing: AppTheme.spacing-md;
+
+                            Text {
+                                text: "No ingredients found";
+                                font-size: 16px;
+                                color: AppTheme.text-muted;
+                                horizontal-alignment: center;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ==================== Main Application Window ====================
+
+export component AppWindow inherits Window {
+    title: "Recipe Manager";
+    preferred-width: 1400px;
+    preferred-height: 900px;
+    background: AppTheme.surface;
+
+    // State
+    in-out property <int> active-view: 0; // 0=recipes, 1=ingredients, 2=forms, 3=shopping
+    in-out property <int> selected-recipe-id: -1;
+    in-out property <bool> show-recipe-detail: false;
+    in-out property <bool> show-recipe-scaling: false;
+
+    // Data
+    in-out property <[RecipeSummaryData]> recipes: [];
+    in-out property <RecipeDetailData> current-recipe;
+    in-out property <[IngredientSetData]> current-ingredient-sets: [];
+    in-out property <[InstructionData]> current-instructions: [];
+    in-out property <[BakingFormData]> baking-forms: [];
+    in-out property <[MasterIngredientData]> master-ingredients: [];
+    in-out property <[ShoppingListItemData]> shopping-list: [];
+    in-out property <ScaledRecipeData> scaled-recipe;
+
+    // Loading and status
+    in-out property <bool> loading: false;
+    in-out property <string> status-message: "";
+    in-out property <string> status-type: "info";
+    in-out property <int> total-recipes: 0;
+    in-out property <int> total-ingredients: 0;
+
+    // Callbacks - Recipe Management
+    callback refresh-recipes();
+    callback search-recipes(string);
+    callback filter-recipes(string, string);
+    callback select-recipe(int);
+    callback create-recipe();
+    callback edit-recipe(int);
+    callback delete-recipe(int);
+    callback scale-recipe(int);
+
+    // Callbacks - Ingredient Management
+    callback refresh-ingredients();
+    callback search-ingredients(string);
+    callback filter-ingredients(string);
+    callback select-ingredient(int);
+    callback create-ingredient();
+
+    // Callbacks - Form Management
+    callback refresh-forms();
+    callback select-form-for-scaling(int);
+    callback calculate-scaling();
+    callback apply-scaling();
+
+    // Callbacks - Shopping List
+    callback add-recipe-to-shopping(int);
+    callback toggle-shopping-item(int, bool);
+    callback clear-shopping-list();
+    callback export-shopping-list();
+
+    // Callbacks - Navigation
+    callback navigate-back();
+
+    VerticalBox {
+        padding: 0;
+        spacing: 0;
+
+        // Navigation Bar
+        NavigationBar {
+            active-view: root.active-view;
+            view-changed(index) => {
+                root.active-view = index;
+                root.show-recipe-detail = false;
+                root.show-recipe-scaling = false;
+
+                if (index == 0) {
+                    root.refresh-recipes();
+                } else if (index == 1) {
+                    root.refresh-ingredients();
+                } else if (index == 2) {
+                    root.refresh-forms();
+                }
+            }
+        }
+
+        // Status Message
+        if status-message != "": Rectangle {
+            height: 60px;
+
+            HorizontalBox {
+                padding-left: AppTheme.spacing-lg;
+                padding-right: AppTheme.spacing-lg;
+
+                StatusMessage {
+                    message: root.status-message;
+                    type: root.status-type;
+                    show: true;
+                }
+            }
+        }
+
+        // Main Content Area
+        Rectangle {
+            vertical-stretch: 1;
+
+            // Recipe Views
+            if active-view == 0 && !show-recipe-detail && !show-recipe-scaling: RecipeListView {
+                recipes: root.recipes;
+                loading: root.loading;
+                total-count: root.total-recipes;
+
+                recipe-selected(id) => {
+                    root.select-recipe(id);
+                    root.show-recipe-detail = true;
+                }
+
+                search-changed(query) => {
+                    root.search-recipes(query);
+                }
+
+                filter-changed(filter-type, value) => {
+                    root.filter-recipes(filter-type, value);
+                }
+
+                refresh-requested() => {
+                    root.refresh-recipes();
+                }
+
+                create-recipe() => {
+                    root.create-recipe();
+                }
+            }
+
+            if active-view == 0 && show-recipe-detail && !show-recipe-scaling: RecipeDetailView {
+                recipe: root.current-recipe;
+                ingredient-sets: root.current-ingredient-sets;
+                instructions: root.current-instructions;
+                loading: root.loading;
+
+                back-clicked() => {
+                    root.show-recipe-detail = false;
+                }
+
+                edit-clicked() => {
+                    root.edit-recipe(root.current-recipe.id);
+                }
+
+                delete-clicked() => {
+                    root.delete-recipe(root.current-recipe.id);
+                }
+
+                scale-clicked() => {
+                    root.show-recipe-scaling = true;
+                    root.refresh-forms();
+                }
+            }
+
+            if active-view == 0 && show-recipe-scaling: RecipeScalingView {
+                recipe: root.current-recipe;
+                forms: root.baking-forms;
+                scaled-data: root.scaled-recipe;
+
+                back-clicked() => {
+                    root.show-recipe-scaling = false;
+                }
+
+                form-selected(index) => {
+                    root.select-form-for-scaling(index);
+                }
+
+                calculate-scaling() => {
+                    root.calculate-scaling();
+                }
+
+                apply-scaling() => {
+                    root.apply-scaling();
+                }
+            }
+
+            // Master Ingredients View
+            if active-view == 1: MasterIngredientsView {
+                ingredients: root.master-ingredients;
+                loading: root.loading;
+                total-count: root.total-ingredients;
+
+                ingredient-selected(id) => {
+                    root.select-ingredient(id);
+                }
+
+                search-changed(query) => {
+                    root.search-ingredients(query);
+                }
+
+                filter-changed(category) => {
+                    root.filter-ingredients(category);
+                }
+
+                create-ingredient() => {
+                    root.create-ingredient();
+                }
+
+                refresh-requested() => {
+                    root.refresh-ingredients();
+                }
+            }
+
+            // Baking Forms View (placeholder)
+            if active-view == 2: Rectangle {
+                background: AppTheme.surface;
+
+                VerticalBox {
+                    alignment: center;
+                    spacing: AppTheme.spacing-md;
+
+                    Text {
+                        text: "Baking Forms";
+                        font-size: 24px;
+                        font-weight: 700;
+                        color: AppTheme.text-primary;
+                    }
+
+                    Text {
+                        text: "View and manage baking forms";
+                        font-size: 14px;
+                        color: AppTheme.text-secondary;
+                    }
+                }
+            }
+
+            // Shopping List View
+            if active-view == 3: ShoppingListView {
+                items: root.shopping-list;
+                loading: root.loading;
+
+                item-checked(index, checked) => {
+                    root.toggle-shopping-item(index, checked);
+                }
+
+                clear-list() => {
+                    root.clear-shopping-list();
+                }
+
+                export-list() => {
+                    root.export-shopping-list();
+                }
+
+                add-recipe() => {
+                    root.active-view = 0;
+                }
+            }
+        }
+    }
+}

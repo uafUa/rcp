@@ -1,0 +1,16 @@
+# Recipe Management Server Configuration
+
+[server]
+# Server host and port
+host = "127.0.0.1"
+port = 50051
+
+[database]
+# Path to SQLite database file
+# Parent directories will be created automatically
+path = "./data/recipes.db"
+
+[photos]
+# Directory for storing recipe photos
+# Thumbnails will be stored in a "thumbnails" subdirectory
+storage_path = "./data/photos"
