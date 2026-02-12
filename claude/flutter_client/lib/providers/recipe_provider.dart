@@ -146,14 +146,22 @@ class RecipeProvider extends ChangeNotifier {
     return _importService.previewJsonFile(filePath);
   }
 
-  /// Import one recipe from a JSON file.
-  Future<RecipeImportResult> importRecipeFromJson(String filePath) async {
+  /// Import recipe data from JSON/JSONL.
+  Future<RecipeImportResult> importRecipeFromJson(
+    String filePath, {
+    Map<String, RecipeConflictResolution> conflictResolutions = const {},
+    ImportUpdateMediaPolicy updateMediaPolicy = ImportUpdateMediaPolicy.skip,
+  }) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      final result = await _importService.importJsonFile(filePath);
+      final result = await _importService.importJsonFile(
+        filePath,
+        conflictResolutions: conflictResolutions,
+        updateMediaPolicy: updateMediaPolicy,
+      );
       if (result.success) {
         _recipes = await _recipeService.listRecipes();
       } else {

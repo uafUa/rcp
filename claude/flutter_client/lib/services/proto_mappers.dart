@@ -37,7 +37,8 @@ Recipe recipeFromProto(pb.Recipe proto) {
     totalTime: totalMin > 0 ? '$totalMin min' : '',
     yield: proto.hasServings() ? '${proto.servings} servings' : '',
     tags: proto.tags.toList(),
-    description: proto.hasDescription() ? proto.description : '',
+    description:
+        proto.hasDescription() ? _stripImportMetadata(proto.description) : '',
     ingredients: allIngredients,
     ingredientSets: ingredientSets,
     instructions: instructions,
@@ -52,7 +53,28 @@ Recipe recipeFromProto(pb.Recipe proto) {
         proto.hasOriginalFormId() ? proto.originalFormId.toString() : null,
     categories: proto.categories.map(taxonomyNodeFromProto).toList(),
     taxonomyTags: proto.taxonomyTags.map(taxonomyNodeFromProto).toList(),
+    importMetadataJson:
+        proto.hasImportData() && proto.importData.hasMetadataJson()
+            ? proto.importData.metadataJson
+            : null,
+    originalMedia: proto.hasImportData()
+        ? proto.importData.originalMedia
+            .map(recipeOriginalMediaFromProto)
+            .toList()
+        : const [],
   );
+}
+
+String _stripImportMetadata(String text) {
+  return text
+      .replaceAll(
+        RegExp(
+          r'\[IMPORT_METADATA_BEGIN\][\s\S]*?\[IMPORT_METADATA_END\]',
+          multiLine: true,
+        ),
+        '',
+      )
+      .trim();
 }
 
 /// Maps proto [pb.RecipeSummary] to app [Recipe] (partial — no ingredients).
@@ -227,6 +249,21 @@ tax.TaxonomyNode taxonomyNodeFromProto(pb.TaxonomyNode proto) {
         proto.hasDirectRecipeCount() ? proto.directRecipeCount : null,
     totalRecipeCount:
         proto.hasTotalRecipeCount() ? proto.totalRecipeCount : null,
+  );
+}
+
+RecipeOriginalMedia recipeOriginalMediaFromProto(
+    pb.OriginalMediaReference proto) {
+  return RecipeOriginalMedia(
+    id: proto.hasId() ? proto.id.toInt() : null,
+    mediaType: proto.mediaType,
+    sourcePath: proto.hasSourcePath() ? proto.sourcePath : null,
+    sourceUrl: proto.hasSourceUrl() ? proto.sourceUrl : null,
+    sourceTitle: proto.hasSourceTitle() ? proto.sourceTitle : null,
+    description: proto.hasDescription() ? proto.description : null,
+    importedPhotoId:
+        proto.hasImportedPhotoId() ? proto.importedPhotoId.toInt() : null,
+    createdAt: proto.hasCreatedAt() ? proto.createdAt : null,
   );
 }
 

@@ -136,6 +136,17 @@ impl RecipeService for RecipeServiceImpl {
                     }
                 }
 
+                if let Err(e) =
+                    self.persist_recipe_import_data(conn, recipe_id, recipe.import_data.as_ref())
+                {
+                    return Ok(Response::new(CreateRecipeResponse {
+                        result: Some(create_recipe_response::Result::Error(format!(
+                            "Failed to persist recipe import data: {}",
+                            e
+                        ))),
+                    }));
+                }
+
                 // Update FTS index
                 if let Err(e) = self.search_engine.update_fts_index(
                     conn,
@@ -471,6 +482,21 @@ impl RecipeService for RecipeServiceImpl {
                             result: Some(update_recipe_response::Result::Error(
                                 format!("Failed to insert instruction: {}", e),
                             )),
+                        }));
+                    }
+                }
+
+                if recipe.import_data.is_some() {
+                    if let Err(e) = self.persist_recipe_import_data(
+                        conn,
+                        recipe_id,
+                        recipe.import_data.as_ref(),
+                    ) {
+                        return Ok(Response::new(UpdateRecipeResponse {
+                            result: Some(update_recipe_response::Result::Error(format!(
+                                "Failed to persist recipe import data: {}",
+                                e
+                            ))),
                         }));
                     }
                 }
@@ -1908,11 +1934,12 @@ impl RecipeServiceImpl {
         let mut stmt = conn.prepare(
             "SELECT id, name, description, prep_time_minutes, bake_time_minutes, bake_temperature,
                     servings, category, difficulty, original_form_id, yield_description,
-                    primary_photo_id, created_at, updated_at
+                    primary_photo_id, created_at, updated_at, import_metadata_json
              FROM recipes WHERE id = ?",
         )?;
 
         let recipe = stmt.query_row(params![recipe_id], |row| {
+            let import_metadata_json: Option<String> = row.get(14)?;
             Ok(Recipe {
                 id: Some(row.get(0)?),
                 name: row.get(1)?,
@@ -1934,6 +1961,10 @@ impl RecipeServiceImpl {
                 updated_at: row.get(13)?,
                 categories: Vec::new(),    // Will be populated separately
                 taxonomy_tags: Vec::new(), // Will be populated separately
+                import_data: import_metadata_json.map(|metadata_json| RecipeImportData {
+                    metadata_json: Some(metadata_json),
+                    original_media: Vec::new(),
+                }),
             })
         })?;
 
@@ -1989,7 +2020,94 @@ impl RecipeServiceImpl {
             .filter_map(Result::ok)
             .collect();
 
+        let original_media = self.get_recipe_original_media(conn, recipe_id)?;
+        if !original_media.is_empty() {
+            if let Some(import_data) = recipe.import_data.as_mut() {
+                import_data.original_media = original_media;
+            } else {
+                recipe.import_data = Some(RecipeImportData {
+                    metadata_json: None,
+                    original_media,
+                });
+            }
+        }
+
         Ok(recipe)
+    }
+
+    fn persist_recipe_import_data(
+        &self,
+        conn: &rusqlite::Connection,
+        recipe_id: i64,
+        import_data: Option<&RecipeImportData>,
+    ) -> Result<(), rusqlite::Error> {
+        let Some(import_data) = import_data else {
+            return Ok(());
+        };
+
+        conn.execute(
+            "UPDATE recipes SET import_metadata_json = ? WHERE id = ?",
+            params![import_data.metadata_json, recipe_id],
+        )?;
+
+        conn.execute(
+            "DELETE FROM recipe_original_media WHERE recipe_id = ?",
+            params![recipe_id],
+        )?;
+
+        for media in &import_data.original_media {
+            let media_type = media.media_type.trim();
+            if media_type.is_empty() {
+                continue;
+            }
+            let created_at = media.created_at.clone().unwrap_or_else(current_timestamp);
+            conn.execute(
+                "INSERT INTO recipe_original_media
+                 (recipe_id, media_type, source_path, source_url, source_title, description, imported_photo_id, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                params![
+                    recipe_id,
+                    media_type,
+                    media.source_path,
+                    media.source_url,
+                    media.source_title,
+                    media.description,
+                    media.imported_photo_id,
+                    created_at,
+                ],
+            )?;
+        }
+
+        Ok(())
+    }
+
+    fn get_recipe_original_media(
+        &self,
+        conn: &rusqlite::Connection,
+        recipe_id: i64,
+    ) -> Result<Vec<OriginalMediaReference>, rusqlite::Error> {
+        let mut stmt = conn.prepare(
+            "SELECT id, media_type, source_path, source_url, source_title, description, imported_photo_id, created_at
+             FROM recipe_original_media
+             WHERE recipe_id = ?
+             ORDER BY id",
+        )?;
+
+        let rows: Result<Vec<OriginalMediaReference>, _> = stmt
+            .query_map(params![recipe_id], |row| {
+                Ok(OriginalMediaReference {
+                    id: row.get(0)?,
+                    media_type: row.get(1)?,
+                    source_path: row.get(2)?,
+                    source_url: row.get(3)?,
+                    source_title: row.get(4)?,
+                    description: row.get(5)?,
+                    imported_photo_id: row.get(6)?,
+                    created_at: row.get(7)?,
+                })
+            })?
+            .collect();
+        rows
     }
 
     fn get_recipe_tags(

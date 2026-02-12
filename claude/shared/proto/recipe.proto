@@ -74,6 +74,23 @@ message Recipe {
     optional string updated_at = 18;
     repeated TaxonomyNode categories = 19;
     repeated TaxonomyNode taxonomy_tags = 20;
+    optional RecipeImportData import_data = 21;
+}
+
+message RecipeImportData {
+    optional string metadata_json = 1;
+    repeated OriginalMediaReference original_media = 2;
+}
+
+message OriginalMediaReference {
+    optional int64 id = 1;
+    string media_type = 2;
+    optional string source_path = 3;
+    optional string source_url = 4;
+    optional string source_title = 5;
+    optional string description = 6;
+    optional int64 imported_photo_id = 7;
+    optional string created_at = 8;
 }
 
 message IngredientSet {

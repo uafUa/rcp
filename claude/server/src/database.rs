@@ -40,6 +40,7 @@ impl Database {
                 original_form_id INTEGER,
                 yield_description TEXT,
                 primary_photo_id INTEGER,
+                import_metadata_json TEXT,
                 created_at TEXT NOT NULL,
                 updated_at TEXT NOT NULL,
                 FOREIGN KEY (original_form_id) REFERENCES baking_forms(id) ON DELETE SET NULL
@@ -198,6 +199,24 @@ impl Database {
             [],
         )?;
 
+        // Imported original media references table
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS recipe_original_media (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                recipe_id INTEGER NOT NULL,
+                media_type TEXT NOT NULL,
+                source_path TEXT,
+                source_url TEXT,
+                source_title TEXT,
+                description TEXT,
+                imported_photo_id INTEGER,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE CASCADE,
+                FOREIGN KEY (imported_photo_id) REFERENCES recipe_photos(id) ON DELETE SET NULL
+            )",
+            [],
+        )?;
+
         // Shopping lists table
         self.conn.execute(
             "CREATE TABLE IF NOT EXISTS shopping_lists (
@@ -230,6 +249,9 @@ impl Database {
 
         // Migrate: add taxonomy tables if missing (pre-taxonomy databases)
         self.migrate_taxonomy_tables()?;
+
+        // Migrate: add import metadata/media schema if missing.
+        self.migrate_recipe_import_schema()?;
 
         // Create indexes for better search performance
         self.conn.execute(
@@ -267,6 +289,11 @@ impl Database {
             [],
         )?;
 
+        self.conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_recipe_original_media_recipe ON recipe_original_media(recipe_id)",
+            [],
+        )?;
+
         // Full-text search virtual table for recipes
         self.conn.execute(
             "CREATE VIRTUAL TABLE IF NOT EXISTS recipes_fts USING fts5(
@@ -299,6 +326,72 @@ impl Database {
                 [],
             )?;
         }
+        Ok(())
+    }
+
+    /// Ensures recipe import metadata structures exist for databases created
+    /// before import provenance/original-media support.
+    fn migrate_recipe_import_schema(&self) -> Result<()> {
+        let has_import_metadata_json: bool = self
+            .conn
+            .prepare("PRAGMA table_info(recipes)")?
+            .query_map([], |row| row.get::<_, String>(1))?
+            .filter_map(|r| r.ok())
+            .any(|col_name| col_name == "import_metadata_json");
+
+        if !has_import_metadata_json {
+            self.conn.execute(
+                "ALTER TABLE recipes ADD COLUMN import_metadata_json TEXT",
+                [],
+            )?;
+        }
+
+        self.conn.execute(
+            "CREATE TABLE IF NOT EXISTS recipe_original_media (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                recipe_id INTEGER NOT NULL,
+                media_type TEXT NOT NULL,
+                source_path TEXT,
+                source_url TEXT,
+                source_title TEXT,
+                description TEXT,
+                imported_photo_id INTEGER,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (recipe_id) REFERENCES recipes(id) ON DELETE CASCADE,
+                FOREIGN KEY (imported_photo_id) REFERENCES recipe_photos(id) ON DELETE SET NULL
+            )",
+            [],
+        )?;
+
+        // Move legacy import metadata blocks from recipes.description into the
+        // dedicated import_metadata_json column when possible.
+        let mut stmt = self.conn.prepare(
+            "SELECT id, description
+             FROM recipes
+             WHERE description IS NOT NULL
+               AND description LIKE '%[IMPORT_METADATA_BEGIN]%'
+               AND description LIKE '%[IMPORT_METADATA_END]%'",
+        )?;
+        let rows: Result<Vec<(i64, String)>> = stmt
+            .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
+            .collect();
+
+        for (recipe_id, description) in rows? {
+            let (clean_description, metadata_json) =
+                extract_legacy_import_metadata(&description);
+            let Some(metadata_json) = metadata_json else {
+                continue;
+            };
+
+            self.conn.execute(
+                "UPDATE recipes
+                 SET description = ?,
+                     import_metadata_json = COALESCE(NULLIF(import_metadata_json, ''), ?)
+                 WHERE id = ?",
+                rusqlite::params![clean_description, metadata_json, recipe_id],
+            )?;
+        }
+
         Ok(())
     }
 
@@ -640,6 +733,42 @@ pub fn current_timestamp() -> String {
     Utc::now().to_rfc3339()
 }
 
+fn extract_legacy_import_metadata(description: &str) -> (String, Option<String>) {
+    const BEGIN: &str = "[IMPORT_METADATA_BEGIN]";
+    const END: &str = "[IMPORT_METADATA_END]";
+
+    let Some(begin_idx) = description.find(BEGIN) else {
+        return (description.trim().to_string(), None);
+    };
+    let Some(end_idx) = description.find(END) else {
+        return (description.trim().to_string(), None);
+    };
+    if end_idx <= begin_idx {
+        return (description.trim().to_string(), None);
+    }
+
+    let metadata_start = begin_idx + BEGIN.len();
+    let metadata_json = description[metadata_start..end_idx].trim();
+    if metadata_json.is_empty() {
+        return (description.trim().to_string(), None);
+    }
+
+    let mut clean = String::new();
+    let before = description[..begin_idx].trim();
+    let after = description[end_idx + END.len()..].trim();
+    if !before.is_empty() {
+        clean.push_str(before);
+    }
+    if !after.is_empty() {
+        if !clean.is_empty() {
+            clean.push_str("\n\n");
+        }
+        clean.push_str(after);
+    }
+
+    (clean, Some(metadata_json.to_string()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -665,5 +794,21 @@ mod tests {
             .unwrap();
 
         assert!(table_count > 0);
+    }
+
+    #[test]
+    fn test_extract_legacy_import_metadata() {
+        let input = "Visible description\n\n[IMPORT_METADATA_BEGIN]\n{\"schema\":\"x\"}\n[IMPORT_METADATA_END]";
+        let (clean, meta) = extract_legacy_import_metadata(input);
+        assert_eq!(clean, "Visible description");
+        assert_eq!(meta.as_deref(), Some("{\"schema\":\"x\"}"));
+    }
+
+    #[test]
+    fn test_extract_legacy_import_metadata_missing_block() {
+        let input = "Description only";
+        let (clean, meta) = extract_legacy_import_metadata(input);
+        assert_eq!(clean, "Description only");
+        assert!(meta.is_none());
     }
 }

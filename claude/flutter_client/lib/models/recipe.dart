@@ -23,6 +23,8 @@ class Recipe {
   final String? originalFormId;
   final List<TaxonomyNode> categories;
   final List<TaxonomyNode> taxonomyTags;
+  final String? importMetadataJson;
+  final List<RecipeOriginalMedia> originalMedia;
 
   // Convenience getters
   String? get photoUrl => imageUrl;
@@ -66,6 +68,8 @@ class Recipe {
     this.originalFormId,
     this.categories = const [],
     this.taxonomyTags = const [],
+    this.importMetadataJson,
+    this.originalMedia = const [],
   });
 
   factory Recipe.fromJson(Map<String, dynamic> json) {
@@ -96,6 +100,13 @@ class Recipe {
       servings: json['servings'] as int?,
       primaryPhotoId: json['primaryPhotoId'] as int?,
       originalFormId: json['originalFormId'] as String?,
+      importMetadataJson: json['importMetadataJson'] as String?,
+      originalMedia: json['originalMedia'] != null
+          ? (json['originalMedia'] as List)
+              .map((m) =>
+                  RecipeOriginalMedia.fromJson(m as Map<String, dynamic>))
+              .toList()
+          : const [],
     );
   }
 
@@ -120,6 +131,8 @@ class Recipe {
       'servings': servings,
       'primaryPhotoId': primaryPhotoId,
       'originalFormId': originalFormId,
+      'importMetadataJson': importMetadataJson,
+      'originalMedia': originalMedia.map((m) => m.toJson()).toList(),
     };
   }
 
@@ -145,6 +158,8 @@ class Recipe {
     String? originalFormId,
     List<TaxonomyNode>? categories,
     List<TaxonomyNode>? taxonomyTags,
+    String? importMetadataJson,
+    List<RecipeOriginalMedia>? originalMedia,
   }) {
     return Recipe(
       id: id ?? this.id,
@@ -168,7 +183,57 @@ class Recipe {
       originalFormId: originalFormId ?? this.originalFormId,
       categories: categories ?? this.categories,
       taxonomyTags: taxonomyTags ?? this.taxonomyTags,
+      importMetadataJson: importMetadataJson ?? this.importMetadataJson,
+      originalMedia: originalMedia ?? this.originalMedia,
     );
+  }
+}
+
+class RecipeOriginalMedia {
+  final int? id;
+  final String mediaType;
+  final String? sourcePath;
+  final String? sourceUrl;
+  final String? sourceTitle;
+  final String? description;
+  final int? importedPhotoId;
+  final String? createdAt;
+
+  const RecipeOriginalMedia({
+    this.id,
+    required this.mediaType,
+    this.sourcePath,
+    this.sourceUrl,
+    this.sourceTitle,
+    this.description,
+    this.importedPhotoId,
+    this.createdAt,
+  });
+
+  factory RecipeOriginalMedia.fromJson(Map<String, dynamic> json) {
+    return RecipeOriginalMedia(
+      id: json['id'] as int?,
+      mediaType: json['mediaType'] as String,
+      sourcePath: json['sourcePath'] as String?,
+      sourceUrl: json['sourceUrl'] as String?,
+      sourceTitle: json['sourceTitle'] as String?,
+      description: json['description'] as String?,
+      importedPhotoId: json['importedPhotoId'] as int?,
+      createdAt: json['createdAt'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'mediaType': mediaType,
+      'sourcePath': sourcePath,
+      'sourceUrl': sourceUrl,
+      'sourceTitle': sourceTitle,
+      'description': description,
+      'importedPhotoId': importedPhotoId,
+      'createdAt': createdAt,
+    };
   }
 }
 
@@ -217,7 +282,8 @@ class RecipeIngredient {
       notes: json['notes'] as String?,
       unitId: json['unitId'] as int?,
       measurementUnit: json['measurementUnit'] != null
-          ? MeasurementUnit.fromJson(json['measurementUnit'] as Map<String, dynamic>)
+          ? MeasurementUnit.fromJson(
+              json['measurementUnit'] as Map<String, dynamic>)
           : null,
       isSubRecipe: json['isSubRecipe'] as bool? ?? false,
       subRecipeId: json['subRecipeId'] as String?,
@@ -344,7 +410,8 @@ final List<Recipe> mockRecipes = [
       'Bake uncovered for 15 minutes until deep golden.',
     ],
     notes: 'Ensure your starter is active and bubbly before beginning.',
-    imageUrl: 'https://images.unsplash.com/photo-1585478259715-876acc5be8eb?auto=format&fit=crop&w=800&q=80',
+    imageUrl:
+        'https://images.unsplash.com/photo-1585478259715-876acc5be8eb?auto=format&fit=crop&w=800&q=80',
     prepTimeMinutes: 60,
     bakeTimeMinutes: 45,
     bakeTemperature: 230,
@@ -367,15 +434,15 @@ final List<Recipe> mockRecipes = [
       RecipeIngredient(name: 'Salt', amount: 10, unit: 'g'),
       RecipeIngredient(name: 'Instant yeast', amount: 10, unit: 'g'),
       RecipeIngredient(name: 'Whole milk', amount: 300, unit: 'ml'),
-      RecipeIngredient(
-          name: 'Unsalted butter (dough)', amount: 30, unit: 'g'),
+      RecipeIngredient(name: 'Unsalted butter (dough)', amount: 30, unit: 'g'),
       RecipeIngredient(
         name: 'Unsalted butter (lamination)',
         amount: 280,
         unit: 'g',
         preparation: 'cold, shaped into a rectangle',
       ),
-      RecipeIngredient(name: 'Egg', amount: 1, unit: 'pc', preparation: 'for egg wash'),
+      RecipeIngredient(
+          name: 'Egg', amount: 1, unit: 'pc', preparation: 'for egg wash'),
     ],
     instructions: [
       'Mix flour, sugar, salt, yeast, milk, and 30g butter to form dough.',
@@ -389,7 +456,8 @@ final List<Recipe> mockRecipes = [
       'Bake at 200°C for 15-18 minutes until deep golden.',
     ],
     notes: 'Keep butter cold throughout the lamination process.',
-    imageUrl: 'https://images.unsplash.com/photo-1555507036-ab1f4038024a?auto=format&fit=crop&w=800&q=80',
+    imageUrl:
+        'https://images.unsplash.com/photo-1555507036-ab1f4038024a?auto=format&fit=crop&w=800&q=80',
     prepTimeMinutes: 180,
     bakeTimeMinutes: 18,
     bakeTemperature: 200,
@@ -423,7 +491,8 @@ final List<Recipe> mockRecipes = [
       'Bake for 12-14 minutes until edges are set but center jiggles.',
       'Let rest 1 minute, then invert onto plates. Serve immediately.',
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80',
+    imageUrl:
+        'https://images.unsplash.com/photo-1606313564200-e75d5e30476c?auto=format&fit=crop&w=800&q=80',
     prepTimeMinutes: 15,
     bakeTimeMinutes: 14,
     bakeTemperature: 220,
@@ -444,7 +513,10 @@ final List<Recipe> mockRecipes = [
       RecipeIngredient(name: 'Self-raising flour', amount: 225, unit: 'g'),
       RecipeIngredient(name: 'Caster sugar', amount: 225, unit: 'g'),
       RecipeIngredient(
-          name: 'Unsalted butter', amount: 225, unit: 'g', preparation: 'softened'),
+          name: 'Unsalted butter',
+          amount: 225,
+          unit: 'g',
+          preparation: 'softened'),
       RecipeIngredient(name: 'Eggs', amount: 4, unit: 'pc'),
       RecipeIngredient(name: 'Vanilla extract', amount: 1, unit: 'tsp'),
       RecipeIngredient(name: 'Strawberry jam', amount: 150, unit: 'g'),
@@ -461,7 +533,8 @@ final List<Recipe> mockRecipes = [
       'Spread jam on one layer, pipe or spread cream, then sandwich together.',
       'Dust with icing sugar before serving.',
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80',
+    imageUrl:
+        'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=800&q=80',
     prepTimeMinutes: 20,
     bakeTimeMinutes: 25,
     bakeTemperature: 180,
@@ -476,8 +549,7 @@ final List<Recipe> mockRecipes = [
     totalTime: '3 hours',
     yield: '12 rolls',
     tags: ['cinnamon', 'sweet', 'brunch'],
-    description:
-        'Soft, pillowy cinnamon rolls with a cream cheese frosting.',
+    description: 'Soft, pillowy cinnamon rolls with a cream cheese frosting.',
     ingredients: [
       RecipeIngredient(name: 'All-purpose flour', amount: 600, unit: 'g'),
       RecipeIngredient(name: 'Whole milk', amount: 240, unit: 'ml'),
@@ -503,7 +575,8 @@ final List<Recipe> mockRecipes = [
       'Bake at 180°C for 22-25 minutes.',
       'Mix cream cheese and powdered sugar for frosting. Spread on warm rolls.',
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1509365390695-33aee754301f?auto=format&fit=crop&w=800&q=80',
+    imageUrl:
+        'https://images.unsplash.com/photo-1509365390695-33aee754301f?auto=format&fit=crop&w=800&q=80',
     prepTimeMinutes: 90,
     bakeTimeMinutes: 25,
     bakeTemperature: 180,
@@ -538,7 +611,8 @@ final List<Recipe> mockRecipes = [
       'Let rise 30 minutes.',
       'Bake at 220°C for 20-25 minutes until golden and crispy.',
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1586444248879-bc604bc77345?auto=format&fit=crop&w=800&q=80',
+    imageUrl:
+        'https://images.unsplash.com/photo-1586444248879-bc604bc77345?auto=format&fit=crop&w=800&q=80',
     prepTimeMinutes: 20,
     bakeTimeMinutes: 25,
     bakeTemperature: 220,
@@ -571,7 +645,8 @@ final List<Recipe> mockRecipes = [
       'Return mixture to saucepan and cook over medium heat, stirring constantly, until thickened.',
       'Remove from heat, stir in butter and vanilla. Press plastic wrap directly on surface and refrigerate.',
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=800&q=80',
+    imageUrl:
+        'https://images.unsplash.com/photo-1488477181946-6428a0291777?auto=format&fit=crop&w=800&q=80',
     prepTimeMinutes: 10,
     bakeTimeMinutes: 5,
     bakeTemperature: 0,
@@ -603,7 +678,8 @@ final List<Recipe> mockRecipes = [
         subRecipeName: 'Pastry Cream',
         subRecipeServings: 4,
       ),
-      const RecipeIngredient(name: 'Fresh Strawberries', amount: 200, unit: 'g'),
+      const RecipeIngredient(
+          name: 'Fresh Strawberries', amount: 200, unit: 'g'),
       const RecipeIngredient(name: 'Fresh Blueberries', amount: 100, unit: 'g'),
       const RecipeIngredient(name: 'Apricot Jam', amount: 60, unit: 'g'),
     ],
@@ -617,7 +693,8 @@ final List<Recipe> mockRecipes = [
       'Arrange fresh fruits on top in a decorative pattern.',
       'Heat apricot jam and brush over fruits for a glossy finish.',
     ],
-    imageUrl: 'https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=800&q=80',
+    imageUrl:
+        'https://images.unsplash.com/photo-1519915028121-7d3463d20b13?auto=format&fit=crop&w=800&q=80',
     prepTimeMinutes: 45,
     bakeTimeMinutes: 25,
     bakeTemperature: 190,

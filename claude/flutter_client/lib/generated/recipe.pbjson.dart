@@ -216,6 +216,16 @@ const Recipe$json = {
       '6': '.recipe.TaxonomyNode',
       '10': 'taxonomyTags'
     },
+    {
+      '1': 'import_data',
+      '3': 21,
+      '4': 1,
+      '5': 11,
+      '6': '.recipe.RecipeImportData',
+      '9': 13,
+      '10': 'importData',
+      '17': true
+    },
   ],
   '8': [
     {'1': '_id'},
@@ -231,6 +241,7 @@ const Recipe$json = {
     {'1': '_primary_photo_id'},
     {'1': '_created_at'},
     {'1': '_updated_at'},
+    {'1': '_import_data'},
   ],
 };
 
@@ -251,11 +262,128 @@ final $typed_data.Uint8List recipeDescriptor = $convert.base64Decode(
     'ESABKAlIC1IJY3JlYXRlZEF0iAEBEiIKCnVwZGF0ZWRfYXQYEiABKAlIDFIJdXBkYXRlZEF0iA'
     'EBEjQKCmNhdGVnb3JpZXMYEyADKAsyFC5yZWNpcGUuVGF4b25vbXlOb2RlUgpjYXRlZ29yaWVz'
     'EjkKDXRheG9ub215X3RhZ3MYFCADKAsyFC5yZWNpcGUuVGF4b25vbXlOb2RlUgx0YXhvbm9teV'
-    'RhZ3NCBQoDX2lkQg4KDF9kZXNjcmlwdGlvbkIUChJfcHJlcF90aW1lX21pbnV0ZXNCFAoSX2Jh'
-    'a2VfdGltZV9taW51dGVzQhMKEV9iYWtlX3RlbXBlcmF0dXJlQgsKCV9zZXJ2aW5nc0ILCglfY2'
-    'F0ZWdvcnlCDQoLX2RpZmZpY3VsdHlCEwoRX29yaWdpbmFsX2Zvcm1faWRCFAoSX3lpZWxkX2Rl'
-    'c2NyaXB0aW9uQhMKEV9wcmltYXJ5X3Bob3RvX2lkQg0KC19jcmVhdGVkX2F0Qg0KC191cGRhdG'
-    'VkX2F0');
+    'RhZ3MSPgoLaW1wb3J0X2RhdGEYFSABKAsyGC5yZWNpcGUuUmVjaXBlSW1wb3J0RGF0YUgNUgpp'
+    'bXBvcnREYXRhiAEBQgUKA19pZEIOCgxfZGVzY3JpcHRpb25CFAoSX3ByZXBfdGltZV9taW51dG'
+    'VzQhQKEl9iYWtlX3RpbWVfbWludXRlc0ITChFfYmFrZV90ZW1wZXJhdHVyZUILCglfc2Vydmlu'
+    'Z3NCCwoJX2NhdGVnb3J5Qg0KC19kaWZmaWN1bHR5QhMKEV9vcmlnaW5hbF9mb3JtX2lkQhQKEl'
+    '95aWVsZF9kZXNjcmlwdGlvbkITChFfcHJpbWFyeV9waG90b19pZEINCgtfY3JlYXRlZF9hdEIN'
+    'CgtfdXBkYXRlZF9hdEIOCgxfaW1wb3J0X2RhdGE=');
+
+@$core.Deprecated('Use recipeImportDataDescriptor instead')
+const RecipeImportData$json = {
+  '1': 'RecipeImportData',
+  '2': [
+    {
+      '1': 'metadata_json',
+      '3': 1,
+      '4': 1,
+      '5': 9,
+      '9': 0,
+      '10': 'metadataJson',
+      '17': true
+    },
+    {
+      '1': 'original_media',
+      '3': 2,
+      '4': 3,
+      '5': 11,
+      '6': '.recipe.OriginalMediaReference',
+      '10': 'originalMedia'
+    },
+  ],
+  '8': [
+    {'1': '_metadata_json'},
+  ],
+};
+
+/// Descriptor for `RecipeImportData`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List recipeImportDataDescriptor = $convert.base64Decode(
+    'ChBSZWNpcGVJbXBvcnREYXRhEigKDW1ldGFkYXRhX2pzb24YASABKAlIAFIMbWV0YWRhdGFKc2'
+    '9uiAEBEkUKDm9yaWdpbmFsX21lZGlhGAIgAygLMh4ucmVjaXBlLk9yaWdpbmFsTWVkaWFSZWZl'
+    'cmVuY2VSDW9yaWdpbmFsTWVkaWFCEAoOX21ldGFkYXRhX2pzb24=');
+
+@$core.Deprecated('Use originalMediaReferenceDescriptor instead')
+const OriginalMediaReference$json = {
+  '1': 'OriginalMediaReference',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 3, '9': 0, '10': 'id', '17': true},
+    {'1': 'media_type', '3': 2, '4': 1, '5': 9, '10': 'mediaType'},
+    {
+      '1': 'source_path',
+      '3': 3,
+      '4': 1,
+      '5': 9,
+      '9': 1,
+      '10': 'sourcePath',
+      '17': true
+    },
+    {
+      '1': 'source_url',
+      '3': 4,
+      '4': 1,
+      '5': 9,
+      '9': 2,
+      '10': 'sourceUrl',
+      '17': true
+    },
+    {
+      '1': 'source_title',
+      '3': 5,
+      '4': 1,
+      '5': 9,
+      '9': 3,
+      '10': 'sourceTitle',
+      '17': true
+    },
+    {
+      '1': 'description',
+      '3': 6,
+      '4': 1,
+      '5': 9,
+      '9': 4,
+      '10': 'description',
+      '17': true
+    },
+    {
+      '1': 'imported_photo_id',
+      '3': 7,
+      '4': 1,
+      '5': 3,
+      '9': 5,
+      '10': 'importedPhotoId',
+      '17': true
+    },
+    {
+      '1': 'created_at',
+      '3': 8,
+      '4': 1,
+      '5': 9,
+      '9': 6,
+      '10': 'createdAt',
+      '17': true
+    },
+  ],
+  '8': [
+    {'1': '_id'},
+    {'1': '_source_path'},
+    {'1': '_source_url'},
+    {'1': '_source_title'},
+    {'1': '_description'},
+    {'1': '_imported_photo_id'},
+    {'1': '_created_at'},
+  ],
+};
+
+/// Descriptor for `OriginalMediaReference`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List originalMediaReferenceDescriptor = $convert.base64Decode(
+    'ChZPcmlnaW5hbE1lZGlhUmVmZXJlbmNlEhMKAmlkGAEgASgDSABSAmlkiAEBEh0KCm1lZGlhX3'
+    'R5cGUYAiABKAlSCW1lZGlhVHlwZRIkCgtzb3VyY2VfcGF0aBgDIAEoCUgBUgpzb3VyY2VQYXRo'
+    'iAEBEiIKCnNvdXJjZV91cmwYBCABKAlIAlIJc291cmNlVXJsiAEBEiYKDHNvdXJjZV90aXRsZR'
+    'gFIAEoCUgDUgtzb3VyY2VUaXRsZYgBARIlCgtkZXNjcmlwdGlvbhgGIAEoCUgEUgtkZXNjcmlw'
+    'dGlvbogBARIvChFpbXBvcnRlZF9waG90b19pZBgHIAEoA0gFUg9pbXBvcnRlZFBob3RvSWSIAQ'
+    'ESIgoKY3JlYXRlZF9hdBgIIAEoCUgGUgljcmVhdGVkQXSIAQFCBQoDX2lkQg4KDF9zb3VyY2Vf'
+    'cGF0aEINCgtfc291cmNlX3VybEIPCg1fc291cmNlX3RpdGxlQg4KDF9kZXNjcmlwdGlvbkIUCh'
+    'JfaW1wb3J0ZWRfcGhvdG9faWRCDQoLX2NyZWF0ZWRfYXQ=');
 
 @$core.Deprecated('Use ingredientSetDescriptor instead')
 const IngredientSet$json = {

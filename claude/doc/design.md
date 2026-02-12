@@ -23,13 +23,22 @@ The current implementation includes the following taxonomy and ingredient enhanc
 7. Legacy compatibility remains:
    - `master_ingredients.category` is retained as fallback
    - taxonomy backfill from legacy ingredient categories is performed in migrations
-8. Client import workflow (phase 1) added on Recipes page:
-   - JSON file selection (`.json`) from local filesystem
-   - dry-run preview before commit
-   - execute import for one recipe file (taxonomy/master ingredient upsert + recipe create)
-   - image upload from `recipe.media[]` with first uploaded image set as primary
+8. Client import workflow (phase 2) updated on Recipes page:
+   - file selection supports both `.json` and `.jsonl`
+   - dry-run preview includes aggregate counts and recipe-level conflict detection
+   - preview supports per-conflict actions: `Update`, `Skip`, `Rename`
+   - import uses idempotent upsert strategy:
+     - taxonomy/master ingredient entities reuse existing normalized names (create missing only)
+     - recipes are created, updated, skipped, or renamed based on conflict actions
+   - sub-recipe references are resolved in a second pass using `is_sub_recipe + sub_recipe_ref`, including cross-file dependencies in the same batch
+   - provenance/source metadata from `recipe.sources[]` is persisted in dedicated import metadata storage (`recipes.import_metadata_json`) instead of recipe description text
+   - original media references from import payloads are persisted in `recipe_original_media` for post-import review/audit
+   - unit normalization supports built-in aliases plus optional `unit-mapping.json` override
    - media path resolution supports bundle-relative paths from import file location
-   - current phase still excludes sub-recipe reference resolution
+   - image upload from `recipe.media[]` runs for newly created recipes and supports update-mode policy selection:
+     - `Skip` (idempotent default)
+     - `Append` (keep existing + add imported media)
+     - `Replace` (delete existing media, then upload imported media)
 
 ## Architecture
 
@@ -94,6 +103,7 @@ with a responsive layout (mobile < 768px, tablet 768-1024px, desktop > 1024px).
 - **Measurement Units**: Physical-entity-grouped units with base-factor conversion
 - **Sub-Recipe References**: Self-referential `sub_recipe_id` FK on ingredients table
 - **Search Indexes**: Optimized for fast recipe discovery
+- **Import Provenance**: `recipes.import_metadata_json` plus `recipe_original_media` table for source/media traceability
 
 ### Taxonomy and Ingredient Classification (Current)
 

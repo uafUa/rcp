@@ -18,7 +18,7 @@ Source of truth in code:
 - Recipe core: `recipes`, `ingredient_sets`, `ingredients`, `instructions`
 - Ingredient catalog: `master_ingredients`, `master_ingredient_units`, `ingredient_substitutions`
 - Taxonomy: `taxonomies`, `recipe_taxonomies`, `ingredient_taxonomies`
-- Units/forms/media: `measurement_units`, `baking_forms`, `recipe_photos`
+- Units/forms/media: `measurement_units`, `baking_forms`, `recipe_photos`, `recipe_original_media`
 - Shopping: `shopping_lists`, `shopping_list_recipes`
 - Search index: `recipes_fts` (FTS5 virtual table)
 
@@ -66,6 +66,7 @@ erDiagram
 | original_form_id | INTEGER FK | yes | -> `baking_forms.id`, `ON DELETE SET NULL` |
 | yield_description | TEXT | yes | |
 | primary_photo_id | INTEGER | yes | note: no FK constraint |
+| import_metadata_json | TEXT | yes | JSON provenance blob for import metadata |
 | created_at | TEXT | no | RFC3339 |
 | updated_at | TEXT | no | RFC3339 |
 
@@ -214,6 +215,19 @@ Primary key: `(master_ingredient_id, taxonomy_id)`
 | is_primary | INTEGER | no | `0/1` |
 | created_at | TEXT | no | RFC3339 |
 
+### `recipe_original_media`
+| column | type | null | notes |
+|---|---|---|---|
+| id | INTEGER PK | no | |
+| recipe_id | INTEGER FK | no | -> `recipes.id`, `ON DELETE CASCADE` |
+| media_type | TEXT | no | e.g. `image` |
+| source_path | TEXT | yes | original import file-relative/absolute path |
+| source_url | TEXT | yes | original URL if provided by source |
+| source_title | TEXT | yes | source caption/title |
+| description | TEXT | yes | original media description |
+| imported_photo_id | INTEGER FK | yes | -> `recipe_photos.id`, `ON DELETE SET NULL` |
+| created_at | TEXT | no | RFC3339 |
+
 ## Shopping Tables
 These are usually not needed during recipe import, but are part of the schema.
 
@@ -251,6 +265,7 @@ Importer should not rely on direct writes to `recipes_fts` unless intentionally 
 - `idx_ingredients_name`, `idx_ingredients_unit_id`
 - `idx_master_ingredients_category`
 - `idx_measurement_units_entity`
+- `idx_recipe_original_media_recipe`
 - `idx_taxonomies_type_parent`, `idx_taxonomies_parent`
 - `idx_recipe_taxonomies_taxonomy`
 - `idx_ingredient_taxonomies_taxonomy`, `idx_ingredient_taxonomies_ingredient`

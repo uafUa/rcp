@@ -157,6 +157,20 @@ class RecipeService {
     return response.id.toInt();
   }
 
+  Future<bool> updateRecipe(pbmsg.Recipe recipe) async {
+    if (_useMockData) {
+      throw UnsupportedError(
+          'Recipe import requires live gRPC mode (mock mode is enabled).');
+    }
+    if (!recipe.hasId()) {
+      throw ArgumentError('updateRecipe requires recipe.id.');
+    }
+
+    final response = await _grpcClient.updateRecipe(recipe);
+    if (response.hasError()) throw Exception(response.error);
+    return response.success;
+  }
+
   Future<List<Recipe>> searchRecipes({
     String? query,
     List<String>? categories,
@@ -376,6 +390,32 @@ class RecipeService {
     }
     if (chunks.isEmpty) return null;
     return Uint8List.fromList(chunks);
+  }
+
+  Future<List<pbmsg.RecipePhoto>> listRecipePhotos({
+    required int recipeId,
+  }) async {
+    if (_useMockData) return const [];
+
+    final request = pbmsg.GetRecipeRequest()..id = Int64(recipeId);
+    final response = await _grpcClient.getRecipe(request);
+    if (response.hasError()) throw Exception(response.error);
+    if (!response.hasRecipe()) return const [];
+    return response.recipe.photos.toList(growable: false);
+  }
+
+  Future<bool> deletePhoto({
+    required int photoId,
+  }) async {
+    if (_useMockData) {
+      throw UnsupportedError(
+          'Deleting photos requires live gRPC mode (mock mode is enabled).');
+    }
+
+    final request = pbmsg.DeletePhotoRequest()..photoId = Int64(photoId);
+    final response = await _grpcClient.deletePhoto(request);
+    if (response.hasError()) throw Exception(response.error);
+    return response.success;
   }
 
   // ---------------------------------------------------------------------------

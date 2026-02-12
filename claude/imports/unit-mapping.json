@@ -1,0 +1,24 @@
+﻿{
+  "aliases": {
+    "count": "pc",
+    "piece": "pc",
+    "pieces": "pc",
+    "pcs": "pc",
+    "stick": {
+      "to": "pc",
+      "multiplier": 1
+    },
+    "sticks": {
+      "to": "pc",
+      "multiplier": 1
+    },
+    "tablespoons": "tbsp",
+    "teaspoons": "tsp",
+    "liter": "l",
+    "litre": "l",
+    "deciliter": "dl",
+    "decilitre": "dl",
+    "fluidounce": "fl oz",
+    "fluidounces": "fl oz"
+  }
+}

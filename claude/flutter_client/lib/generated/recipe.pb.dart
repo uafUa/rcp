@@ -43,6 +43,7 @@ class Recipe extends $pb.GeneratedMessage {
     $core.String? updatedAt,
     $core.Iterable<TaxonomyNode>? categories,
     $core.Iterable<TaxonomyNode>? taxonomyTags,
+    RecipeImportData? importData,
   }) {
     final result = create();
     if (id != null) result.id = id;
@@ -65,6 +66,7 @@ class Recipe extends $pb.GeneratedMessage {
     if (updatedAt != null) result.updatedAt = updatedAt;
     if (categories != null) result.categories.addAll(categories);
     if (taxonomyTags != null) result.taxonomyTags.addAll(taxonomyTags);
+    if (importData != null) result.importData = importData;
     return result;
   }
 
@@ -106,6 +108,8 @@ class Recipe extends $pb.GeneratedMessage {
         subBuilder: TaxonomyNode.create)
     ..pPM<TaxonomyNode>(20, _omitFieldNames ? '' : 'taxonomyTags',
         subBuilder: TaxonomyNode.create)
+    ..aOM<RecipeImportData>(21, _omitFieldNames ? '' : 'importData',
+        subBuilder: RecipeImportData.create)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -269,6 +273,217 @@ class Recipe extends $pb.GeneratedMessage {
 
   @$pb.TagNumber(20)
   $pb.PbList<TaxonomyNode> get taxonomyTags => $_getList(19);
+
+  @$pb.TagNumber(21)
+  RecipeImportData get importData => $_getN(20);
+  @$pb.TagNumber(21)
+  set importData(RecipeImportData value) => $_setField(21, value);
+  @$pb.TagNumber(21)
+  $core.bool hasImportData() => $_has(20);
+  @$pb.TagNumber(21)
+  void clearImportData() => $_clearField(21);
+  @$pb.TagNumber(21)
+  RecipeImportData ensureImportData() => $_ensure(20);
+}
+
+class RecipeImportData extends $pb.GeneratedMessage {
+  factory RecipeImportData({
+    $core.String? metadataJson,
+    $core.Iterable<OriginalMediaReference>? originalMedia,
+  }) {
+    final result = create();
+    if (metadataJson != null) result.metadataJson = metadataJson;
+    if (originalMedia != null) result.originalMedia.addAll(originalMedia);
+    return result;
+  }
+
+  RecipeImportData._();
+
+  factory RecipeImportData.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory RecipeImportData.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'RecipeImportData',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'recipe'),
+      createEmptyInstance: create)
+    ..aOS(1, _omitFieldNames ? '' : 'metadataJson')
+    ..pPM<OriginalMediaReference>(2, _omitFieldNames ? '' : 'originalMedia',
+        subBuilder: OriginalMediaReference.create)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecipeImportData clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  RecipeImportData copyWith(void Function(RecipeImportData) updates) =>
+      super.copyWith((message) => updates(message as RecipeImportData))
+          as RecipeImportData;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static RecipeImportData create() => RecipeImportData._();
+  @$core.override
+  RecipeImportData createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static RecipeImportData getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<RecipeImportData>(create);
+  static RecipeImportData? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get metadataJson => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set metadataJson($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasMetadataJson() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearMetadataJson() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $pb.PbList<OriginalMediaReference> get originalMedia => $_getList(1);
+}
+
+class OriginalMediaReference extends $pb.GeneratedMessage {
+  factory OriginalMediaReference({
+    $fixnum.Int64? id,
+    $core.String? mediaType,
+    $core.String? sourcePath,
+    $core.String? sourceUrl,
+    $core.String? sourceTitle,
+    $core.String? description,
+    $fixnum.Int64? importedPhotoId,
+    $core.String? createdAt,
+  }) {
+    final result = create();
+    if (id != null) result.id = id;
+    if (mediaType != null) result.mediaType = mediaType;
+    if (sourcePath != null) result.sourcePath = sourcePath;
+    if (sourceUrl != null) result.sourceUrl = sourceUrl;
+    if (sourceTitle != null) result.sourceTitle = sourceTitle;
+    if (description != null) result.description = description;
+    if (importedPhotoId != null) result.importedPhotoId = importedPhotoId;
+    if (createdAt != null) result.createdAt = createdAt;
+    return result;
+  }
+
+  OriginalMediaReference._();
+
+  factory OriginalMediaReference.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromBuffer(data, registry);
+  factory OriginalMediaReference.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      create()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'OriginalMediaReference',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'recipe'),
+      createEmptyInstance: create)
+    ..aInt64(1, _omitFieldNames ? '' : 'id')
+    ..aOS(2, _omitFieldNames ? '' : 'mediaType')
+    ..aOS(3, _omitFieldNames ? '' : 'sourcePath')
+    ..aOS(4, _omitFieldNames ? '' : 'sourceUrl')
+    ..aOS(5, _omitFieldNames ? '' : 'sourceTitle')
+    ..aOS(6, _omitFieldNames ? '' : 'description')
+    ..aInt64(7, _omitFieldNames ? '' : 'importedPhotoId')
+    ..aOS(8, _omitFieldNames ? '' : 'createdAt')
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  OriginalMediaReference clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  OriginalMediaReference copyWith(
+          void Function(OriginalMediaReference) updates) =>
+      super.copyWith((message) => updates(message as OriginalMediaReference))
+          as OriginalMediaReference;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  static OriginalMediaReference create() => OriginalMediaReference._();
+  @$core.override
+  OriginalMediaReference createEmptyInstance() => create();
+  @$core.pragma('dart2js:noInline')
+  static OriginalMediaReference getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<OriginalMediaReference>(create);
+  static OriginalMediaReference? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $fixnum.Int64 get id => $_getI64(0);
+  @$pb.TagNumber(1)
+  set id($fixnum.Int64 value) => $_setInt64(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  $core.String get mediaType => $_getSZ(1);
+  @$pb.TagNumber(2)
+  set mediaType($core.String value) => $_setString(1, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMediaType() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMediaType() => $_clearField(2);
+
+  @$pb.TagNumber(3)
+  $core.String get sourcePath => $_getSZ(2);
+  @$pb.TagNumber(3)
+  set sourcePath($core.String value) => $_setString(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasSourcePath() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearSourcePath() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $core.String get sourceUrl => $_getSZ(3);
+  @$pb.TagNumber(4)
+  set sourceUrl($core.String value) => $_setString(3, value);
+  @$pb.TagNumber(4)
+  $core.bool hasSourceUrl() => $_has(3);
+  @$pb.TagNumber(4)
+  void clearSourceUrl() => $_clearField(4);
+
+  @$pb.TagNumber(5)
+  $core.String get sourceTitle => $_getSZ(4);
+  @$pb.TagNumber(5)
+  set sourceTitle($core.String value) => $_setString(4, value);
+  @$pb.TagNumber(5)
+  $core.bool hasSourceTitle() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearSourceTitle() => $_clearField(5);
+
+  @$pb.TagNumber(6)
+  $core.String get description => $_getSZ(5);
+  @$pb.TagNumber(6)
+  set description($core.String value) => $_setString(5, value);
+  @$pb.TagNumber(6)
+  $core.bool hasDescription() => $_has(5);
+  @$pb.TagNumber(6)
+  void clearDescription() => $_clearField(6);
+
+  @$pb.TagNumber(7)
+  $fixnum.Int64 get importedPhotoId => $_getI64(6);
+  @$pb.TagNumber(7)
+  set importedPhotoId($fixnum.Int64 value) => $_setInt64(6, value);
+  @$pb.TagNumber(7)
+  $core.bool hasImportedPhotoId() => $_has(6);
+  @$pb.TagNumber(7)
+  void clearImportedPhotoId() => $_clearField(7);
+
+  @$pb.TagNumber(8)
+  $core.String get createdAt => $_getSZ(7);
+  @$pb.TagNumber(8)
+  set createdAt($core.String value) => $_setString(7, value);
+  @$pb.TagNumber(8)
+  $core.bool hasCreatedAt() => $_has(7);
+  @$pb.TagNumber(8)
+  void clearCreatedAt() => $_clearField(8);
 }
 
 class IngredientSet extends $pb.GeneratedMessage {

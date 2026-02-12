@@ -41,78 +41,101 @@ class _DesktopRecipeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final nonEmptyTags = recipe.allTagNames
+        .map((t) => t.trim())
+        .where((t) => t.isNotEmpty)
+        .toList(growable: false);
+    final visibleTags = nonEmptyTags.take(1).toList(growable: false);
+    final extraTagCount = nonEmptyTags.length - visibleTags.length;
+
     return AppCard(
       onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Image
-          ClipRRect(
-            borderRadius: AppRadius.mediumRadius,
-            child: _RecipeImage(
-              recipe: recipe,
-              height: 160,
-              width: double.infinity,
-            ),
-          ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final imageHeight =
+              (constraints.maxHeight * 0.42).clamp(90.0, 140.0).toDouble();
 
-          const SizedBox(height: AppSpacing.base),
-
-          // Title
-          Text(
-            recipe.title,
-            style: AppTypography.desktopH3,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-
-          const SizedBox(height: AppSpacing.sm),
-
-          // Metadata
-          Row(
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.access_time,
-                size: 16,
-                color: AppColors.mediumGray,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                recipe.totalTime,
-                style: AppTypography.desktopBodySmall,
-              ),
-              const SizedBox(width: AppSpacing.base),
-              const Icon(
-                Icons.trending_up,
-                size: 16,
-                color: AppColors.mediumGray,
-              ),
-              const SizedBox(width: 4),
-              Text(
-                recipe.difficulty,
-                style: AppTypography.desktopBodySmall,
-              ),
-            ],
-          ),
-
-          const SizedBox(height: AppSpacing.md),
-
-          // Category + Tags
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            children: [
-              if (recipe.primaryCategory.isNotEmpty)
-                AppTag(
-                  label: recipe.primaryCategory,
-                  variant: AppTagVariant.info,
+              // Image
+              ClipRRect(
+                borderRadius: AppRadius.mediumRadius,
+                child: _RecipeImage(
+                  recipe: recipe,
+                  height: imageHeight,
+                  width: double.infinity,
                 ),
-              ...recipe.allTagNames.take(2).map((tag) {
-                return AppTag(label: tag);
-              }),
+              ),
+              const SizedBox(height: AppSpacing.base),
+
+              // Title
+              Text(
+                recipe.title,
+                style: AppTypography.desktopH3,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+
+              const SizedBox(height: AppSpacing.sm),
+
+              // Metadata
+              Row(
+                children: [
+                  const Icon(
+                    Icons.access_time,
+                    size: 16,
+                    color: AppColors.mediumGray,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    recipe.totalTime,
+                    style: AppTypography.desktopBodySmall,
+                  ),
+                  const SizedBox(width: AppSpacing.base),
+                  const Icon(
+                    Icons.trending_up,
+                    size: 16,
+                    color: AppColors.mediumGray,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    recipe.difficulty,
+                    style: AppTypography.desktopBodySmall,
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: AppSpacing.sm),
+
+              // Category + Tags (single-line height to prevent card overflow)
+              SizedBox(
+                height: 30,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      if (recipe.primaryCategory.isNotEmpty) ...[
+                        AppTag(
+                          label: recipe.primaryCategory,
+                          variant: AppTagVariant.info,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                      ...visibleTags.map((tag) => Row(
+                            children: [
+                              AppTag(label: tag),
+                              const SizedBox(width: AppSpacing.sm),
+                            ],
+                          )),
+                      if (extraTagCount > 0) AppTag(label: '+$extraTagCount'),
+                    ],
+                  ),
+                ),
+              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

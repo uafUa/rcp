@@ -217,27 +217,39 @@ The system SHALL support 3 taxonomy types using one shared structure:
 6. WHEN generating a shopping list for a recipe with sub-recipes THEN the system SHALL recursively expand all sub-recipe ingredients, apply scaling, and consolidate with the parent recipe's ingredients
 7. WHEN a circular reference is detected (recipe A contains B, B contains A) THEN the system SHALL prevent the loop and display an error, enforcing a maximum nesting depth of 10 levels
 
-### Requirement 12: Unified JSON Recipe Import (Phase 1)
+### Requirement 12: Unified JSON Recipe Import (Phase 2)
 
-**User Story:** As a user importing existing recipes, I want to import a recipe from a unified JSON file with a dry-run preview, so that I can validate what will be created before data is written.
+**User Story:** As a user importing existing recipes, I want to import one or many recipes from a unified JSON/JSONL file with a dry-run preview and conflict actions, so that I can safely upsert data without creating duplicates.
 
 #### Acceptance Criteria
 
-1. WHEN I select a unified recipe JSON file THEN the client SHALL parse the file and validate that it contains a `recipe` object.
+1. WHEN I select a unified recipe import file THEN the client SHALL support both `.json` and `.jsonl` inputs.
 2. WHEN I run preview (dry-run) THEN the system SHALL show:
-   - recipe name and counts (ingredient sets, ingredients, instructions)
+   - recipe names and aggregate counts (recipes, ingredient sets, ingredients, instructions, media)
    - taxonomy nodes to create (category, tag, ingredient taxonomy)
    - master ingredients to create
    - unit normalization and unresolved units
    - warnings that may affect import quality
-3. WHEN I confirm import after dry-run THEN the system SHALL:
+3. WHEN preview detects recipe name conflicts with existing data THEN the system SHALL show per-recipe conflict actions: `Update`, `Skip`, or `Rename`.
+4. WHEN I choose `Rename` for a conflict THEN the system SHALL allow editing the target recipe name before import execution.
+5. WHEN I confirm import after dry-run THEN the system SHALL:
    - create missing taxonomies
    - create missing master ingredients
-   - create the recipe with ingredient sets and instructions
-4. WHEN a unit is unknown to the Measurement Units library THEN the system SHALL keep the text unit and continue import with `unit_id = null`.
-5. WHEN import succeeds THEN the client SHALL refresh the recipe list and show a success message with the created recipe ID.
-6. WHEN import fails THEN the client SHALL show a clear error message and SHALL NOT report success.
-7. WHEN the imported file contains sub-recipe references THEN Phase 1 importer SHALL warn that sub-recipe linkage is not resolved by this slice.
-8. WHEN the import JSON contains `recipe.media[]` image items with valid file paths THEN the system SHALL upload those images after recipe creation and attach them to the recipe.
-9. WHEN one or more images are uploaded during import THEN the system SHALL set the first uploaded image as primary photo.
-10. WHEN a media file is missing, unreadable, or unsupported THEN the system SHALL continue import of recipe data and report media warnings.
+   - upsert recipes according to selected conflict actions
+6. WHEN a taxonomy or master ingredient already exists by normalized name THEN the importer SHALL reuse it instead of creating duplicates.
+7. WHEN a recipe already exists and action is `Update` THEN the importer SHALL update that recipe instead of creating a new row.
+8. WHEN a recipe conflict action is `Skip` THEN the importer SHALL skip that recipe and continue processing others.
+9. WHEN a unit is unknown to the Measurement Units library THEN the system SHALL keep the text unit and continue import with `unit_id = null`.
+10. WHEN unit aliases are present (including locale variants such as `count/pieces`, and `stick`) THEN the importer SHALL normalize using built-in rules plus optional configurable alias mappings from `unit-mapping.json`.
+11. WHEN import JSON defines `is_sub_recipe` and `sub_recipe_ref` THEN the importer SHALL resolve `sub_recipe_id` in a second pass, including references between recipes in the same batch.
+12. WHEN a sub-recipe reference cannot be resolved THEN the importer SHALL keep import successful, preserve `is_sub_recipe`, and report unresolved-reference warnings.
+13. WHEN source metadata is present in `recipe.sources[]` THEN the importer SHALL persist provenance in a dedicated recipe import metadata field, separate from human-facing recipe description text.
+14. WHEN the import JSON contains `recipe.media[]` image items with valid file paths and recipe action is `Create` THEN the system SHALL upload those images after recipe creation and attach them to the recipe.
+15. WHEN one or more images are uploaded during import THEN the system SHALL set the first uploaded image as primary photo.
+16. WHEN recipe action is `Update` THEN import preview SHALL allow selecting update-media policy: `Skip`, `Append`, or `Replace`.
+17. WHEN update-media policy is `Skip` THEN media upload SHALL be skipped for updated recipes and reported as media warnings.
+18. WHEN update-media policy is `Append` THEN new media SHALL be uploaded without deleting existing media.
+19. WHEN update-media policy is `Replace` THEN existing media for the updated recipe SHALL be deleted before uploading new media.
+20. WHEN import succeeds THEN the client SHALL refresh the recipe list and show a summary message with created/updated/skipped counts.
+21. WHEN import fails THEN the client SHALL show a clear error message and SHALL NOT report success.
+22. WHEN import JSON contains `recipe.media[]` THEN the system SHALL persist the original media references (type/path/url/description and optional linked uploaded photo id) in a dedicated storage structure for later review.

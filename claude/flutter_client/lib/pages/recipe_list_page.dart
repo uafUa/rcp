@@ -14,6 +14,16 @@ import '../theme/app_spacing.dart';
 import '../theme/app_typography.dart';
 import '../utils/responsive.dart';
 
+class _ImportDialogResult {
+  final Map<String, RecipeConflictResolution> conflictResolutions;
+  final ImportUpdateMediaPolicy updateMediaPolicy;
+
+  const _ImportDialogResult({
+    required this.conflictResolutions,
+    required this.updateMediaPolicy,
+  });
+}
+
 class RecipeListPage extends StatefulWidget {
   const RecipeListPage({super.key});
 
@@ -85,8 +95,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
     final selected = await FilePicker.platform.pickFiles(
       allowMultiple: false,
       type: FileType.custom,
-      allowedExtensions: const ['json'],
-      dialogTitle: 'Select recipe import JSON file',
+      allowedExtensions: const ['json', 'jsonl'],
+      dialogTitle: 'Select recipe import JSON/JSONL file',
     );
     final path = selected?.files.single.path;
     if (path == null || path.isEmpty) return;
@@ -99,10 +109,14 @@ class _RecipeListPageState extends State<RecipeListPage> {
       final preview = await provider.previewRecipeImport(path);
       if (!mounted) return;
 
-      final confirmed = await _showImportPreviewDialog(preview);
-      if (!mounted || confirmed != true) return;
+      final decision = await _showImportPreviewDialog(preview);
+      if (!mounted || decision == null) return;
 
-      final result = await provider.importRecipeFromJson(path);
+      final result = await provider.importRecipeFromJson(
+        path,
+        conflictResolutions: decision.conflictResolutions,
+        updateMediaPolicy: decision.updateMediaPolicy,
+      );
       if (!mounted) return;
 
       final messenger = ScaffoldMessenger.of(context);
@@ -110,10 +124,13 @@ class _RecipeListPageState extends State<RecipeListPage> {
         final mediaWarningSuffix = result.mediaWarnings.isNotEmpty
             ? '\nMedia warnings: ${result.mediaWarnings.length}'
             : '';
+        final subRecipeWarningSuffix = result.unresolvedSubRecipeRefs.isNotEmpty
+            ? '\nUnresolved sub-recipes: ${result.unresolvedSubRecipeRefs.length}'
+            : '';
         messenger.showSnackBar(
           SnackBar(
             content: Text(
-              'Imported "${result.preview.recipeName}" (ID ${result.recipeId}).$mediaWarningSuffix',
+              '${result.message}$mediaWarningSuffix$subRecipeWarningSuffix',
             ),
             backgroundColor: Colors.green.shade700,
           ),
@@ -143,55 +160,196 @@ class _RecipeListPageState extends State<RecipeListPage> {
     }
   }
 
-  Future<bool?> _showImportPreviewDialog(RecipeImportPreview preview) {
+  Future<_ImportDialogResult?> _showImportPreviewDialog(
+    RecipeImportPreview preview,
+  ) {
     final fileName = _fileNameFromPath(preview.filePath);
-    return showDialog<bool>(
+    final resolutions = <String, RecipeConflictResolution>{
+      for (final conflict in preview.recipeConflicts)
+        conflict.conflictId:
+            const RecipeConflictResolution(action: RecipeConflictAction.update),
+    };
+    final renameByConflictId = <String, String>{
+      for (final conflict in preview.recipeConflicts)
+        conflict.conflictId: conflict.suggestedRename,
+    };
+
+    var updateMediaPolicy = ImportUpdateMediaPolicy.skip;
+
+    return showDialog<_ImportDialogResult>(
       context: context,
       builder: (context) {
-        return AlertDialog(
-          title: const Text('Import Preview'),
-          content: SizedBox(
-            width: 540,
-            child: SingleChildScrollView(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('File: $fileName'),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text('Recipe: ${preview.recipeName}'),
-                  Text(
-                      'Ingredient sets: ${preview.ingredientSetCount}, ingredients: ${preview.ingredientCount}, instructions: ${preview.instructionCount}'),
-                  Text('Media items: ${preview.mediaCount}'),
-                  const SizedBox(height: AppSpacing.base),
-                  _buildPreviewSection(
-                      'Categories to create', preview.categoriesToCreate),
-                  _buildPreviewSection('Tags to create', preview.tagsToCreate),
-                  _buildPreviewSection('Ingredient taxonomies to create',
-                      preview.ingredientTaxonomiesToCreate),
-                  _buildPreviewSection('Master ingredients to create',
-                      preview.masterIngredientsToCreate),
-                  _buildPreviewSection(
-                      'Normalized units', preview.normalizedUnits),
-                  _buildPreviewSection(
-                      'Unresolved units (text only)', preview.unresolvedUnits),
-                  _buildPreviewSection('Warnings', preview.warnings),
-                ],
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Import Preview'),
+              content: SizedBox(
+                width: 620,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('File: $fileName'),
+                      const SizedBox(height: AppSpacing.sm),
+                      Text('Recipes: ${preview.recipeCount}'),
+                      _buildPreviewSection('Recipe names', preview.recipeNames),
+                      Text(
+                          'Ingredient sets: ${preview.ingredientSetCount}, ingredients: ${preview.ingredientCount}, instructions: ${preview.instructionCount}'),
+                      Text('Media items: ${preview.mediaCount}'),
+                      const SizedBox(height: AppSpacing.base),
+                      if (preview.recipeConflicts.isNotEmpty) ...[
+                        Text(
+                          'Conflicts',
+                          style: AppTypography.bodyLarge(context),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        ...preview.recipeConflicts.map((conflict) {
+                          final selectedAction =
+                              resolutions[conflict.conflictId]?.action ??
+                                  RecipeConflictAction.update;
+                          return Padding(
+                            padding:
+                                const EdgeInsets.only(bottom: AppSpacing.base),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Incoming: ${conflict.incomingRecipeName}',
+                                  style: AppTypography.bodyMedium(context),
+                                ),
+                                Text(
+                                  'Existing: ${conflict.existingRecipeName}'
+                                  '${conflict.existingRecipeId != null ? ' (ID ${conflict.existingRecipeId})' : ''}',
+                                  style: AppTypography.bodySmall(context),
+                                ),
+                                const SizedBox(height: 6),
+                                DropdownButton<RecipeConflictAction>(
+                                  value: selectedAction,
+                                  items: RecipeConflictAction.values
+                                      .map(
+                                        (action) => DropdownMenuItem<
+                                            RecipeConflictAction>(
+                                          value: action,
+                                          child: Text(action.label),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (value) {
+                                    if (value == null) return;
+                                    setDialogState(() {
+                                      resolutions[conflict.conflictId] =
+                                          RecipeConflictResolution(
+                                        action: value,
+                                        renameTo: renameByConflictId[
+                                            conflict.conflictId],
+                                      );
+                                    });
+                                  },
+                                ),
+                                if (selectedAction ==
+                                    RecipeConflictAction.rename)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: TextFormField(
+                                      key: ValueKey(
+                                          'rename_${conflict.conflictId}'),
+                                      initialValue: renameByConflictId[
+                                          conflict.conflictId],
+                                      decoration: const InputDecoration(
+                                        labelText: 'New recipe name',
+                                        border: OutlineInputBorder(),
+                                      ),
+                                      onChanged: (value) {
+                                        renameByConflictId[
+                                            conflict.conflictId] = value;
+                                        resolutions[conflict.conflictId] =
+                                            RecipeConflictResolution(
+                                          action: RecipeConflictAction.rename,
+                                          renameTo: value,
+                                        );
+                                      },
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          );
+                        }),
+                        const SizedBox(height: AppSpacing.sm),
+                        Text(
+                          'If action is "Update", media policy:',
+                          style: AppTypography.bodyMedium(context),
+                        ),
+                        const SizedBox(height: 6),
+                        DropdownButton<ImportUpdateMediaPolicy>(
+                          value: updateMediaPolicy,
+                          items: ImportUpdateMediaPolicy.values
+                              .map((policy) =>
+                                  DropdownMenuItem<ImportUpdateMediaPolicy>(
+                                    value: policy,
+                                    child: Text(policy.label),
+                                  ))
+                              .toList(),
+                          onChanged: (value) {
+                            if (value == null) return;
+                            setDialogState(() {
+                              updateMediaPolicy = value;
+                            });
+                          },
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                      ],
+                      _buildPreviewSection(
+                          'Categories to create', preview.categoriesToCreate),
+                      _buildPreviewSection(
+                          'Tags to create', preview.tagsToCreate),
+                      _buildPreviewSection('Ingredient taxonomies to create',
+                          preview.ingredientTaxonomiesToCreate),
+                      _buildPreviewSection('Master ingredients to create',
+                          preview.masterIngredientsToCreate),
+                      _buildPreviewSection(
+                          'Normalized units', preview.normalizedUnits),
+                      _buildPreviewSection('Unresolved units (text only)',
+                          preview.unresolvedUnits),
+                      _buildPreviewSection('Warnings', preview.warnings),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: preview.canImport
-                  ? () => Navigator.of(context).pop(true)
-                  : null,
-              child: const Text('Import'),
-            ),
-          ],
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(context).pop(null),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: preview.canImport
+                      ? () {
+                          final finalResolutions =
+                              <String, RecipeConflictResolution>{};
+                          for (final conflict in preview.recipeConflicts) {
+                            final current = resolutions[conflict.conflictId] ??
+                                const RecipeConflictResolution(
+                                  action: RecipeConflictAction.update,
+                                );
+                            finalResolutions[conflict.conflictId] =
+                                RecipeConflictResolution(
+                              action: current.action,
+                              renameTo: renameByConflictId[conflict.conflictId],
+                            );
+                          }
+                          Navigator.of(context).pop(
+                            _ImportDialogResult(
+                              conflictResolutions: finalResolutions,
+                              updateMediaPolicy: updateMediaPolicy,
+                            ),
+                          );
+                        }
+                      : null,
+                  child: const Text('Import'),
+                ),
+              ],
+            );
+          },
         );
       },
     );
@@ -263,7 +421,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
               isMobile
                   ? IconButton(
                       onPressed: _isImporting ? null : _onImportJsonPressed,
-                      tooltip: 'Import JSON',
+                      tooltip: 'Import JSON/JSONL',
                       icon: _isImporting
                           ? const SizedBox(
                               width: 18,
@@ -284,8 +442,8 @@ class _RecipeListPageState extends State<RecipeListPage> {
                               ),
                             )
                           : const Icon(Icons.upload_file),
-                      label:
-                          Text(_isImporting ? 'Importing...' : 'Import JSON'),
+                      label: Text(
+                          _isImporting ? 'Importing...' : 'Import JSON/JSONL'),
                     ),
             ],
           ),
