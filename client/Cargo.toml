@@ -1,0 +1,63 @@
+[package]
+name = "client"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "recipe_client_lib"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "recipe-client"
+path = "src/main.rs"
+
+[dependencies]
+shared = { path = "../shared" }
+anyhow = { workspace = true }
+async-trait = "0.1.89"
+image = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+tokio-stream = { workspace = true }
+toml = { workspace = true }
+tonic = { workspace = true, features = ["tls-native-roots"] }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true, features = ["env-filter"] }
+tempfile = "=3.24.0"
+zip = { version = "=7.2.0", default-features = false, features = ["deflate-flate2"] }
+
+[target.'cfg(all(not(target_os = "android"), not(target_os = "ios")))'.dependencies]
+slint = { version = "=1.17.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-femtovg", "renderer-software", "accessibility"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+slint = { version = "=1.17.1", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-skia", "accessibility"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+slint = { version = "=1.17.1", default-features = false, features = ["std", "compat-1-2", "backend-android-activity-06", "unstable-wgpu-29"] }
+jni = "=0.22.4"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+rfd = { version = "=0.17.2", default-features = false }
+
+[build-dependencies]
+slint-build = "=1.17.1"
+
+[package.metadata.android]
+package = "net.reciperoom.client"
+build_targets = ["aarch64-linux-android"]
+apk_name = "recipe-room"
+strip = "strip"
+
+[package.metadata.android.sdk]
+min_sdk_version = 23
+target_sdk_version = 34
+
+[[package.metadata.android.uses_permission]]
+name = "android.permission.INTERNET"
+
+[package.metadata.android.application]
+label = "Recipe Room"
+theme = "@android:style/Theme.Material.Light.NoActionBar"
+# Development home-core endpoints may use plaintext until the TLS policy is approved.
+uses_cleartext_traffic = true

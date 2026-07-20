@@ -1,0 +1,169 @@
+import { Button, ListView, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme/tokens.slint";
+import { StatusView } from "../components/status-view.slint";
+
+export struct ShoppingRecipeData {
+    id: string,
+    title: string,
+    category: string,
+    selected: bool,
+    quantity: int,
+}
+
+export struct ShoppingItemData {
+    name: string,
+    amount: string,
+    category: string,
+    sources: string,
+    checked: bool,
+}
+
+component RecipePicker inherits Rectangle {
+    in property <[ShoppingRecipeData]> recipes;
+    callback toggle(string);
+    callback change-quantity(string, int);
+    background: transparent;
+
+    VerticalLayout {
+        spacing: 10px;
+        Text { text: "Recipes"; color: Theme.ink; font-size: 20px; font-weight: 700; }
+        ListView {
+            mouse-drag-pan-enabled: true;
+            for recipe in root.recipes: Rectangle {
+                min-height: 72px;
+                background: recipe.selected ? Theme.surface-muted : Theme.surface;
+                border-color: recipe.selected ? Theme.accent : Theme.line;
+                border-width: 1px;
+                border-radius: Theme.radius-small;
+                HorizontalLayout {
+                    padding: 10px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        spacing: 3px;
+                        Text { text: recipe.title; color: Theme.ink; font-size: 15px; font-weight: 700; wrap: word-wrap; }
+                        Text { text: recipe.category; color: Theme.ink-muted; font-size: 12px; }
+                    }
+                    Button { visible: recipe.selected; text: "-"; clicked => { root.change-quantity(recipe.id, -1); } }
+                    Text { visible: recipe.selected; text: recipe.quantity; color: Theme.ink; font-weight: 700; vertical-alignment: center; }
+                    Button { visible: recipe.selected; text: "+"; clicked => { root.change-quantity(recipe.id, 1); } }
+                    Button { text: recipe.selected ? "Remove" : "Add"; clicked => { root.toggle(recipe.id); } }
+                }
+            }
+        }
+    }
+}
+
+component ShoppingResults inherits Rectangle {
+    in property <[ShoppingItemData]> items;
+    in property <bool> generating;
+    in property <string> error-message;
+    callback generate();
+    callback toggle-item(int);
+    background: transparent;
+
+    VerticalLayout {
+        spacing: 10px;
+        HorizontalLayout {
+            Text { text: "Shopping list"; color: Theme.ink; font-size: 20px; font-weight: 700; horizontal-stretch: 1; }
+            Button { text: root.generating ? "Generating..." : "Generate"; enabled: !root.generating; clicked => { root.generate(); } }
+        }
+        Text { visible: root.error-message != ""; text: root.error-message; color: Theme.danger; font-size: 13px; wrap: word-wrap; }
+        if !root.generating && root.items.length == 0: StatusView {
+            title: "No shopping list yet";
+            message: "Select recipes, adjust quantities, then generate the consolidated list.";
+            vertical-stretch: 1;
+        }
+        if root.generating: StatusView { loading: true; message: "Combining ingredients..."; vertical-stretch: 1; }
+        if !root.generating && root.items.length > 0: ListView {
+            mouse-drag-pan-enabled: true;
+            for item[index] in root.items: Rectangle {
+                min-height: 82px;
+                background: Theme.surface;
+                border-color: Theme.line;
+                border-width: 1px;
+                border-radius: Theme.radius-small;
+                HorizontalLayout {
+                    padding: 12px;
+                    spacing: 10px;
+                    Button { text: item.checked ? "Done" : "Check"; clicked => { root.toggle-item(index); } }
+                    VerticalLayout {
+                        spacing: 3px;
+                        Text { text: item.name; color: item.checked ? Theme.ink-muted : Theme.ink; font-size: 16px; font-weight: 700; }
+                        Text { text: item.amount + (item.category == "" ? "" : " · " + item.category); color: Theme.accent-dark; font-size: 13px; }
+                        Text { visible: item.sources != ""; text: "For " + item.sources; color: Theme.ink-muted; font-size: 12px; wrap: word-wrap; }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ShoppingScreen inherits Rectangle {
+    in property <[ShoppingRecipeData]> recipes;
+    in property <[ShoppingItemData]> items;
+    in property <bool> compact;
+    in property <bool> loading;
+    in property <bool> generating;
+    in property <bool> error;
+    in property <string> error-message;
+    callback toggle-recipe(string);
+    callback change-quantity(string, int);
+    callback generate();
+    callback toggle-item(int);
+    background: Theme.canvas;
+
+    VerticalLayout {
+        padding: root.compact ? 14px : 28px;
+        spacing: 16px;
+        Text { text: "Shopping"; color: Theme.ink; font-size: root.compact ? 28px : 34px; font-weight: 800; }
+        if root.loading || root.error: StatusView {
+            loading: root.loading;
+            error: root.error;
+            title: "Could not load recipes";
+            message: root.error ? root.error-message : "Loading recipes from home-core...";
+            vertical-stretch: 1;
+        }
+        if !root.loading && !root.error && root.compact: shopping-content := ScrollView {
+            mouse-drag-pan-enabled: true;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            vertical-stretch: 1;
+            viewport-width: self.visible-width;
+            viewport-height: 590px;
+            VerticalLayout {
+                width: shopping-content.visible-width;
+                spacing: 18px;
+                RecipePicker {
+                    recipes: root.recipes;
+                    min-height: 280px;
+                    toggle(id) => { root.toggle-recipe(id); }
+                    change-quantity(id, delta) => { root.change-quantity(id, delta); }
+                }
+                ShoppingResults {
+                    items: root.items;
+                    generating: root.generating;
+                    error-message: root.error-message;
+                    min-height: 292px;
+                    generate => { root.generate(); }
+                    toggle-item(index) => { root.toggle-item(index); }
+                }
+            }
+        }
+        if !root.loading && !root.error && !root.compact: HorizontalLayout {
+            spacing: 20px;
+            RecipePicker {
+                recipes: root.recipes;
+                horizontal-stretch: 1;
+                toggle(id) => { root.toggle-recipe(id); }
+                change-quantity(id, delta) => { root.change-quantity(id, delta); }
+            }
+            ShoppingResults {
+                items: root.items;
+                generating: root.generating;
+                error-message: root.error-message;
+                horizontal-stretch: 1;
+                generate => { root.generate(); }
+                toggle-item(index) => { root.toggle-item(index); }
+            }
+        }
+    }
+}

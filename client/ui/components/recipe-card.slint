@@ -1,0 +1,78 @@
+import { Theme } from "../theme/tokens.slint";
+
+export struct RecipeCardData {
+    id: string,
+    title: string,
+    category: string,
+    difficulty: string,
+    total-time: string,
+    servings: string,
+    thumbnail: image,
+    has-thumbnail: bool,
+}
+
+export component RecipeCard inherits Rectangle {
+    in property <RecipeCardData> recipe;
+    callback opened(string);
+
+    min-height: 264px;
+    background: Theme.surface;
+    border-color: hover.has-hover ? Theme.accent : Theme.line;
+    border-width: hover.has-hover ? 2px : 1px;
+    border-radius: Theme.radius;
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.recipe.title;
+    accessible-description: root.recipe.category + ", " + root.recipe.difficulty + ", " + root.recipe.total-time + ", " + root.recipe.servings;
+    accessible-action-default => { root.opened(root.recipe.id); }
+
+    VerticalLayout {
+        spacing: 0;
+        Rectangle {
+            min-height: 142px;
+            max-height: 142px;
+            background: Theme.surface-muted;
+            clip: true;
+            Image {
+                visible: root.recipe.has-thumbnail;
+                source: root.recipe.thumbnail;
+                image-fit: cover;
+            }
+            Text {
+                visible: !root.recipe.has-thumbnail;
+                text: "RECIPE";
+                color: Theme.ink-muted;
+                font-size: 13px;
+                letter-spacing: 2px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        VerticalLayout {
+            padding: 14px;
+            spacing: 7px;
+            Text {
+                text: root.recipe.title;
+                color: Theme.ink;
+                font-size: 18px;
+                font-weight: 700;
+                max-height: 48px;
+                overflow: elide;
+                wrap: word-wrap;
+            }
+            Text {
+                text: root.recipe.category + "  /  " + root.recipe.difficulty;
+                color: Theme.accent-dark;
+                font-size: 12px;
+                overflow: elide;
+            }
+            Text {
+                text: root.recipe.total-time + "   " + root.recipe.servings;
+                color: Theme.ink-muted;
+                font-size: 13px;
+                overflow: elide;
+            }
+        }
+    }
+    hover := TouchArea { clicked => { root.opened(root.recipe.id); } }
+}

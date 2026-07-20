@@ -1,0 +1,6 @@
+# Format used by the client preference file. Override its path with
+# RECIPE_CLIENT_CONFIG while developing or testing.
+server_address = "http://127.0.0.1:50051"
+# Optional PEM certificate for a private home-core CA. HTTPS also trusts the
+# operating system certificate store.
+# tls_ca_certificate = "C:\\certificates\\home-core-ca.pem"

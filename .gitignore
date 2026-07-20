@@ -1,9 +1,38 @@
 # Local Codex/session metadata
 /.claude/
 
+# Rust
+/target/
+**/target/
+Cargo.lock
+!/Cargo.lock
+**/*.rs.bk
+*.pdb
+
+# Build artifacts
+/build/
+**/generated/
+!flutter_client/lib/generated/
+!flutter_client/lib/generated/**
+
+# Flutter platform files generated from the local SDK/toolchain
+/flutter_client/android/local.properties
+/flutter_client/android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+/flutter_client/ios/Flutter/Generated.xcconfig
+/flutter_client/ios/Flutter/ephemeral/
+/flutter_client/ios/Flutter/flutter_export_environment.sh
+/flutter_client/ios/Runner/GeneratedPluginRegistrant.*
+/flutter_client/windows/flutter/generated_plugin_registrant.*
+/flutter_client/windows/flutter/generated_plugins.cmake
+
 # Top-level runtime data/config generated during local runs
 /data/
 /config.toml
+
+# Data directories
+**/data/
+server/data/
+client/data/
 
 # Local debug/output artifacts
 /build_err.txt
@@ -13,13 +42,27 @@
 /server_err.txt
 /server_err2.txt
 /server_out.txt
+/*_err.txt
+/*_out.txt
 *.log
+/imports/recipe-import-bundle.zip
+
+# Configuration (may contain secrets)
+# Uncomment if you want to ignore config files:
+# **/config.toml
 
 # OS / editor noise
 .DS_Store
 Thumbs.db
 .idea/
 .vscode/
+client/platform/ios/*.xcodeproj/
+client/platform/ios/DerivedData/
+client/platform/android/.gradle/
+client/platform/android/build/
+client/platform/android/app/build/
+client/platform/android/app/src/main/jniLibs/
+**/xcuserdata/
 *.swp
 *.swo
 *~

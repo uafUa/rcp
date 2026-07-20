@@ -1,0 +1,14 @@
+[Unit]
+Description=Recipe Management gRPC Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/apps/recipe-server/current/server
+ExecStart=%h/apps/recipe-server/current/target/release/recipe-server
+Restart=on-failure
+RestartSec=5
+Environment=RUST_LOG=info
+
+[Install]
+WantedBy=default.target

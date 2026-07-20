@@ -1,0 +1,42 @@
+import { Button, Spinner } from "std-widgets.slint";
+import { Theme } from "../theme/tokens.slint";
+
+export component StatusView inherits Rectangle {
+    in property <bool> loading;
+    in property <bool> error;
+    in property <string> title;
+    in property <string> message;
+    in property <bool> can-retry;
+    callback retry();
+
+    background: transparent;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: Theme.space;
+        padding: 24px;
+
+        Spinner { visible: root.loading; }
+        Text {
+            text: root.error ? root.title : root.message;
+            color: root.error ? Theme.danger : Theme.ink;
+            font-size: 20px;
+            font-weight: 700;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        Text {
+            visible: root.error;
+            text: root.message;
+            color: Theme.ink-muted;
+            font-size: 14px;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        Button {
+            visible: root.can-retry;
+            text: "Retry connection";
+            clicked => { root.retry(); }
+        }
+    }
+}

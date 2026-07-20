@@ -1,0 +1,467 @@
+import { Theme } from "theme/tokens.slint";
+import { SideNavigation, BottomNavigation } from "components/navigation.slint";
+import { RecipeCardData } from "components/recipe-card.slint";
+import { RecipeListScreen } from "screens/recipe-list.slint";
+import { DetailIngredientData, DetailInstructionData, RecipeDetailData, RecipeDetailScreen } from "screens/recipe-detail.slint";
+import { Button, LineEdit } from "std-widgets.slint";
+import { LibraryItemData, LibraryScreen } from "screens/library-screen.slint";
+import { ShoppingItemData, ShoppingRecipeData, ShoppingScreen } from "screens/shopping-screen.slint";
+import { TaxonomyItemData, TaxonomyScreen } from "screens/taxonomy-screen.slint";
+import { ImportConflictData, ImportScreen } from "screens/import-screen.slint";
+
+export { RecipeCardData }
+export { DetailIngredientData, DetailInstructionData, RecipeDetailData }
+export { LibraryItemData }
+export { ShoppingItemData, ShoppingRecipeData, TaxonomyItemData }
+export { ImportConflictData }
+
+export component AppWindow inherits Window {
+    title: "Recipe Room";
+    preferred-width: 1280px;
+    preferred-height: 820px;
+    min-width: 360px;
+    min-height: 600px;
+    background: Theme.canvas;
+
+    in-out property <[RecipeCardData]> recipes;
+    in-out property <[string]> category-options: ["All categories"];
+    in-out property <[string]> difficulty-options: ["All difficulties"];
+    in-out property <string> connection-state: "Connecting";
+    in-out property <string> status-message: "Starting native client...";
+    in-out property <string> error-title: "Connection problem";
+    in-out property <bool> is-loading: true;
+    in-out property <bool> has-error: false;
+    in-out property <bool> can-retry: false;
+    in-out property <bool> show-detail: false;
+    in-out property <string> current-page: "recipes";
+    in-out property <string> library-heading;
+    in-out property <[LibraryItemData]> library-items;
+    in-out property <[string]> library-secondary-options;
+    in-out property <string> library-secondary-value;
+    in-out property <bool> library-is-loading: false;
+    in-out property <bool> library-has-error: false;
+    in-out property <string> library-error-message;
+    in-out property <[ShoppingRecipeData]> shopping-recipes;
+    in-out property <[ShoppingItemData]> shopping-items;
+    in-out property <bool> shopping-loading: false;
+    in-out property <bool> shopping-generating: false;
+    in-out property <bool> shopping-error: false;
+    in-out property <string> shopping-message;
+    in-out property <[TaxonomyItemData]> taxonomy-items;
+    in-out property <[string]> taxonomy-type-options: ["Category", "Ingredient", "Tag"];
+    in-out property <string> taxonomy-selected-type: "Category";
+    in-out property <[string]> taxonomy-parent-options: ["No parent"];
+    in-out property <string> taxonomy-selected-parent: "No parent";
+    in-out property <string> taxonomy-selected-name;
+    in-out property <string> taxonomy-selected-id;
+    in-out property <string> taxonomy-selected-path;
+    in-out property <bool> taxonomy-loading: false;
+    in-out property <bool> taxonomy-mutating: false;
+    in-out property <bool> taxonomy-error: false;
+    in-out property <string> taxonomy-message;
+    in-out property <string> import-file-path;
+    in-out property <[ImportConflictData]> import-conflicts;
+    in-out property <string> import-summary;
+    in-out property <string> import-creates;
+    in-out property <string> import-units;
+    in-out property <string> import-warnings;
+    in-out property <string> import-message;
+    in-out property <bool> import-loading: false;
+    in-out property <bool> import-error: false;
+    in-out property <bool> import-has-preview: false;
+    in-out property <bool> import-can-execute: false;
+    in-out property <bool> import-executing: false;
+    in-out property <bool> import-can-pick-file: false;
+    in-out property <string> import-media-policy: "Skip existing media";
+    in-out property <RecipeDetailData> detail-recipe;
+    in-out property <[DetailIngredientData]> detail-ingredients;
+    in-out property <[DetailInstructionData]> detail-instructions;
+    in-out property <image> detail-image;
+    in-out property <bool> detail-has-image: false;
+    in-out property <[string]> detail-form-options: ["Original quantities"];
+    in-out property <string> detail-selected-form: "Original quantities";
+    in-out property <bool> detail-is-loading: false;
+    in-out property <bool> detail-has-error: false;
+    in-out property <string> detail-error-message;
+    in-out property <bool> detail-is-scaling: false;
+    in-out property <string> detail-scaling-factor;
+    in-out property <string> detail-scaling-adjustment;
+    in-out property <string> detail-scaling-warnings;
+    in-out property <string> detail-notice;
+    in-out property <string> server-address: "http://127.0.0.1:50051";
+    in-out property <string> server-ca-certificate;
+    private property <string> pending-server-address: root.server-address;
+    private property <string> pending-server-ca-certificate: root.server-ca-certificate;
+    private property <bool> show-server-settings: false;
+
+    callback retry();
+    callback filters-changed(string, string, string);
+    callback open-recipe(string);
+    callback close-detail();
+    callback retry-detail();
+    callback open-sub-recipe(string);
+    callback scale-detail(string);
+    callback add-detail-to-shopping-list();
+    callback navigate(string);
+    callback filter-library(string, string, string);
+    callback toggle-shopping-recipe(string);
+    callback change-shopping-quantity(string, int);
+    callback generate-shopping-list();
+    callback toggle-shopping-item(int);
+    callback change-taxonomy-type(string);
+    callback select-taxonomy-node(string);
+    callback create-taxonomy-node(string, string);
+    callback rename-taxonomy-node(string, string);
+    callback move-taxonomy-node(string, string);
+    callback delete-taxonomy-node(string);
+    callback preview-import(string);
+    callback choose-import-file();
+    callback cycle-import-conflict(string);
+    callback rename-import-conflict(string, string);
+    callback cycle-import-media-policy();
+    callback execute-import();
+    callback save-server-connection(string, string);
+
+    property <bool> compact: root.width < 700px;
+    property <bool> medium: root.width >= 700px && root.width < 1100px;
+
+    // Android does not consistently repaint Window.background outside the safe-area layout.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        background: Theme.canvas;
+    }
+
+    if root.compact: VerticalLayout {
+        x: root.safe-area-insets.left;
+        y: root.safe-area-insets.top;
+        width: root.width - root.safe-area-insets.left - root.safe-area-insets.right;
+        height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom;
+        if !root.show-detail && root.current-page == "recipes": RecipeListScreen {
+            recipes: root.recipes;
+            category-options: root.category-options;
+            difficulty-options: root.difficulty-options;
+            compact: true;
+            medium: false;
+            loading: root.is-loading;
+            error: root.has-error;
+            error-title: root.error-title;
+            status-message: root.status-message;
+            can-retry: root.can-retry;
+            retry => { root.retry(); }
+            configure-server => {
+                root.pending-server-address = root.server-address;
+                root.pending-server-ca-certificate = root.server-ca-certificate;
+                root.show-server-settings = true;
+            }
+            open-import => { root.current-page = "import"; root.navigate("import"); }
+            filters-changed(query, category, difficulty) => {
+                root.filters-changed(query, category, difficulty);
+            }
+            open-recipe(id) => { root.open-recipe(id); }
+            vertical-stretch: 1;
+        }
+        if !root.show-detail && root.current-page != "recipes" && root.current-page != "shopping" && root.current-page != "taxonomy" && root.current-page != "import": LibraryScreen {
+            page: root.current-page;
+            heading: root.library-heading;
+            items: root.library-items;
+            secondary-options: root.library-secondary-options;
+            secondary-value <=> root.library-secondary-value;
+            compact: true;
+            loading: root.library-is-loading;
+            error: root.library-has-error;
+            error-message: root.library-error-message;
+            filter(query, secondary) => { root.filter-library(root.current-page, query, secondary); }
+            vertical-stretch: 1;
+        }
+        if !root.show-detail && root.current-page == "import": ImportScreen {
+            file-path <=> root.import-file-path;
+            conflicts: root.import-conflicts;
+            summary: root.import-summary;
+            creates: root.import-creates;
+            units: root.import-units;
+            warnings: root.import-warnings;
+            message: root.import-message;
+            compact: true;
+            loading: root.import-loading;
+            error: root.import-error;
+            has-preview: root.import-has-preview;
+            can-execute: root.import-can-execute;
+            executing: root.import-executing;
+            can-pick-file: root.import-can-pick-file;
+            media-policy: root.import-media-policy;
+            choose-file => { root.choose-import-file(); }
+            preview(path) => { root.preview-import(path); }
+            cycle-conflict(id) => { root.cycle-import-conflict(id); }
+            rename-conflict(id, name) => { root.rename-import-conflict(id, name); }
+            cycle-media-policy => { root.cycle-import-media-policy(); }
+            execute => { root.execute-import(); }
+            vertical-stretch: 1;
+        }
+        if !root.show-detail && root.current-page == "shopping": ShoppingScreen {
+            recipes: root.shopping-recipes;
+            items: root.shopping-items;
+            compact: true;
+            loading: root.shopping-loading;
+            generating: root.shopping-generating;
+            error: root.shopping-error;
+            error-message: root.shopping-message;
+            toggle-recipe(id) => { root.toggle-shopping-recipe(id); }
+            change-quantity(id, delta) => { root.change-shopping-quantity(id, delta); }
+            generate => { root.generate-shopping-list(); }
+            toggle-item(index) => { root.toggle-shopping-item(index); }
+            vertical-stretch: 1;
+        }
+        if !root.show-detail && root.current-page == "taxonomy": TaxonomyScreen {
+            items: root.taxonomy-items;
+            type-options: root.taxonomy-type-options;
+            selected-type <=> root.taxonomy-selected-type;
+            parent-options: root.taxonomy-parent-options;
+            selected-parent <=> root.taxonomy-selected-parent;
+            selected-name <=> root.taxonomy-selected-name;
+            selected-id: root.taxonomy-selected-id;
+            selected-path: root.taxonomy-selected-path;
+            compact: true;
+            loading: root.taxonomy-loading;
+            mutating: root.taxonomy-mutating;
+            error: root.taxonomy-error;
+            message: root.taxonomy-message;
+            change-type(value) => { root.change-taxonomy-type(value); }
+            select-node(id) => { root.select-taxonomy-node(id); }
+            create-node(name, parent) => { root.create-taxonomy-node(name, parent); }
+            rename-node(id, name) => { root.rename-taxonomy-node(id, name); }
+            move-node(id, parent) => { root.move-taxonomy-node(id, parent); }
+            delete-node(id) => { root.delete-taxonomy-node(id); }
+            vertical-stretch: 1;
+        }
+        if root.show-detail: RecipeDetailScreen {
+            recipe: root.detail-recipe;
+            ingredients: root.detail-ingredients;
+            instructions: root.detail-instructions;
+            hero-image: root.detail-image;
+            has-hero-image: root.detail-has-image;
+            form-options: root.detail-form-options;
+            selected-form <=> root.detail-selected-form;
+            compact: true;
+            medium: false;
+            loading: root.detail-is-loading;
+            error: root.detail-has-error;
+            error-message: root.detail-error-message;
+            scaling: root.detail-is-scaling;
+            scaling-factor: root.detail-scaling-factor;
+            scaling-adjustment: root.detail-scaling-adjustment;
+            scaling-warnings: root.detail-scaling-warnings;
+            notice: root.detail-notice;
+            close => { root.close-detail(); }
+            retry => { root.retry-detail(); }
+            open-sub-recipe(id) => { root.open-sub-recipe(id); }
+            scale-to-form(form) => { root.scale-detail(form); }
+            add-to-shopping-list => { root.add-detail-to-shopping-list(); }
+            vertical-stretch: 1;
+        }
+        BottomNavigation {
+            visible: !root.show-detail;
+            current-page: root.current-page;
+            navigate(page) => { root.current-page = page; root.navigate(page); }
+        }
+    }
+
+    if !root.compact: HorizontalLayout {
+        x: root.safe-area-insets.left;
+        y: root.safe-area-insets.top;
+        width: root.width - root.safe-area-insets.left - root.safe-area-insets.right;
+        height: root.height - root.safe-area-insets.top - root.safe-area-insets.bottom;
+        SideNavigation {
+            rail: root.medium;
+            current-page: root.current-page;
+            navigate(page) => { root.current-page = page; root.navigate(page); }
+            min-width: root.medium ? 78px : 224px;
+            max-width: root.medium ? 78px : 224px;
+        }
+        if !root.show-detail && root.current-page == "recipes": RecipeListScreen {
+            recipes: root.recipes;
+            category-options: root.category-options;
+            difficulty-options: root.difficulty-options;
+            compact: false;
+            medium: root.medium;
+            loading: root.is-loading;
+            error: root.has-error;
+            error-title: root.error-title;
+            status-message: root.status-message;
+            can-retry: root.can-retry;
+            retry => { root.retry(); }
+            configure-server => {
+                root.pending-server-address = root.server-address;
+                root.pending-server-ca-certificate = root.server-ca-certificate;
+                root.show-server-settings = true;
+            }
+            open-import => { root.current-page = "import"; root.navigate("import"); }
+            filters-changed(query, category, difficulty) => {
+                root.filters-changed(query, category, difficulty);
+            }
+            open-recipe(id) => { root.open-recipe(id); }
+            horizontal-stretch: 1;
+        }
+        if !root.show-detail && root.current-page != "recipes" && root.current-page != "shopping" && root.current-page != "taxonomy" && root.current-page != "import": LibraryScreen {
+            page: root.current-page;
+            heading: root.library-heading;
+            items: root.library-items;
+            secondary-options: root.library-secondary-options;
+            secondary-value <=> root.library-secondary-value;
+            compact: false;
+            loading: root.library-is-loading;
+            error: root.library-has-error;
+            error-message: root.library-error-message;
+            filter(query, secondary) => { root.filter-library(root.current-page, query, secondary); }
+            horizontal-stretch: 1;
+        }
+        if !root.show-detail && root.current-page == "import": ImportScreen {
+            file-path <=> root.import-file-path;
+            conflicts: root.import-conflicts;
+            summary: root.import-summary;
+            creates: root.import-creates;
+            units: root.import-units;
+            warnings: root.import-warnings;
+            message: root.import-message;
+            compact: false;
+            loading: root.import-loading;
+            error: root.import-error;
+            has-preview: root.import-has-preview;
+            can-execute: root.import-can-execute;
+            executing: root.import-executing;
+            can-pick-file: root.import-can-pick-file;
+            media-policy: root.import-media-policy;
+            choose-file => { root.choose-import-file(); }
+            preview(path) => { root.preview-import(path); }
+            cycle-conflict(id) => { root.cycle-import-conflict(id); }
+            rename-conflict(id, name) => { root.rename-import-conflict(id, name); }
+            cycle-media-policy => { root.cycle-import-media-policy(); }
+            execute => { root.execute-import(); }
+            horizontal-stretch: 1;
+        }
+        if !root.show-detail && root.current-page == "shopping": ShoppingScreen {
+            recipes: root.shopping-recipes;
+            items: root.shopping-items;
+            compact: false;
+            loading: root.shopping-loading;
+            generating: root.shopping-generating;
+            error: root.shopping-error;
+            error-message: root.shopping-message;
+            toggle-recipe(id) => { root.toggle-shopping-recipe(id); }
+            change-quantity(id, delta) => { root.change-shopping-quantity(id, delta); }
+            generate => { root.generate-shopping-list(); }
+            toggle-item(index) => { root.toggle-shopping-item(index); }
+            horizontal-stretch: 1;
+        }
+        if !root.show-detail && root.current-page == "taxonomy": TaxonomyScreen {
+            items: root.taxonomy-items;
+            type-options: root.taxonomy-type-options;
+            selected-type <=> root.taxonomy-selected-type;
+            parent-options: root.taxonomy-parent-options;
+            selected-parent <=> root.taxonomy-selected-parent;
+            selected-name <=> root.taxonomy-selected-name;
+            selected-id: root.taxonomy-selected-id;
+            selected-path: root.taxonomy-selected-path;
+            compact: false;
+            loading: root.taxonomy-loading;
+            mutating: root.taxonomy-mutating;
+            error: root.taxonomy-error;
+            message: root.taxonomy-message;
+            change-type(value) => { root.change-taxonomy-type(value); }
+            select-node(id) => { root.select-taxonomy-node(id); }
+            create-node(name, parent) => { root.create-taxonomy-node(name, parent); }
+            rename-node(id, name) => { root.rename-taxonomy-node(id, name); }
+            move-node(id, parent) => { root.move-taxonomy-node(id, parent); }
+            delete-node(id) => { root.delete-taxonomy-node(id); }
+            horizontal-stretch: 1;
+        }
+        if root.show-detail: RecipeDetailScreen {
+            recipe: root.detail-recipe;
+            ingredients: root.detail-ingredients;
+            instructions: root.detail-instructions;
+            hero-image: root.detail-image;
+            has-hero-image: root.detail-has-image;
+            form-options: root.detail-form-options;
+            selected-form <=> root.detail-selected-form;
+            compact: false;
+            medium: root.medium;
+            loading: root.detail-is-loading;
+            error: root.detail-has-error;
+            error-message: root.detail-error-message;
+            scaling: root.detail-is-scaling;
+            scaling-factor: root.detail-scaling-factor;
+            scaling-adjustment: root.detail-scaling-adjustment;
+            scaling-warnings: root.detail-scaling-warnings;
+            notice: root.detail-notice;
+            close => { root.close-detail(); }
+            retry => { root.retry-detail(); }
+            open-sub-recipe(id) => { root.open-sub-recipe(id); }
+            scale-to-form(form) => { root.scale-detail(form); }
+            add-to-shopping-list => { root.add-detail-to-shopping-list(); }
+            horizontal-stretch: 1;
+        }
+    }
+
+    if root.show-server-settings: Rectangle {
+        background: #88000000;
+        TouchArea { }
+
+        Rectangle {
+            width: Math.min(parent.width - root.safe-area-insets.left - root.safe-area-insets.right - 32px, 560px);
+            height: 330px;
+            x: (parent.width - self.width) / 2;
+            y: Math.max(
+                root.safe-area-insets.top + 16px,
+                (parent.height - root.virtual-keyboard-size.height - self.height) / 2
+            );
+            background: Theme.surface;
+            border-radius: Theme.radius;
+            border-color: Theme.line;
+            border-width: 1px;
+
+            VerticalLayout {
+                padding: 24px;
+                spacing: 14px;
+                Text {
+                    text: "Home-core connection";
+                    color: Theme.ink;
+                    font-size: 22px;
+                    font-weight: 800;
+                }
+                Text {
+                    text: "Enter the gRPC endpoint. HTTP is unencrypted; HTTPS uses system trust plus the optional PEM CA below.";
+                    color: Theme.ink-muted;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+                LineEdit {
+                    text <=> root.pending-server-address;
+                    placeholder-text: "http://home-core:50051";
+                }
+                LineEdit {
+                    text <=> root.pending-server-ca-certificate;
+                    placeholder-text: "Optional path to private CA certificate (.pem)";
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                    Button {
+                        text: "Cancel";
+                        clicked => { root.show-server-settings = false; }
+                    }
+                    Button {
+                        text: "Save and connect";
+                        clicked => {
+                            root.server-address = root.pending-server-address;
+                            root.server-ca-certificate = root.pending-server-ca-certificate;
+                            root.show-server-settings = false;
+                            root.save-server-connection(root.pending-server-address, root.pending-server-ca-certificate);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

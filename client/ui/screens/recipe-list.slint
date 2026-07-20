@@ -1,0 +1,159 @@
+import { Button, ComboBox, LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme/tokens.slint";
+import { RecipeCard, RecipeCardData } from "../components/recipe-card.slint";
+import { StatusView } from "../components/status-view.slint";
+
+export component RecipeListScreen inherits Rectangle {
+    in property <[RecipeCardData]> recipes;
+    in property <[string]> category-options;
+    in property <[string]> difficulty-options;
+    in property <bool> compact;
+    in property <bool> medium;
+    in property <bool> loading;
+    in property <bool> error;
+    in property <string> error-title;
+    in property <string> status-message;
+    in property <bool> can-retry;
+    callback retry();
+    callback configure-server();
+    callback open-import();
+    callback filters-changed(string, string, string);
+    callback open-recipe(string);
+
+    background: Theme.canvas;
+    property <string> query;
+    property <string> category: "All categories";
+    property <string> difficulty: "All difficulties";
+    property <int> columns: root.compact ? 1 : (root.medium ? 2 : (root.width >= 1380px ? 4 : 3));
+    property <length> gap: 16px;
+    property <length> card-height: 264px;
+
+    VerticalLayout {
+        padding-left: root.compact ? 14px : 28px;
+        padding-right: root.compact ? 14px : 28px;
+        padding-top: root.compact ? 16px : 26px;
+        padding-bottom: 12px;
+        spacing: 16px;
+
+        HorizontalLayout {
+            min-height: 58px;
+            VerticalLayout {
+                spacing: 1px;
+                Text {
+                    text: "Recipes";
+                    color: Theme.ink;
+                    font-size: root.compact ? 28px : 34px;
+                    font-weight: 800;
+                }
+                Text {
+                    text: root.recipes.length + (root.recipes.length == 1 ? " recipe" : " recipes");
+                    color: Theme.ink-muted;
+                    font-size: 13px;
+                }
+            }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            Text {
+                text: root.status-message;
+                color: Theme.ink-muted;
+                font-size: 12px;
+                vertical-alignment: center;
+                visible: !root.compact && !root.error;
+            }
+            Button {
+                text: "Import";
+                clicked => { root.open-import(); }
+            }
+            Button {
+                text: "Server";
+                clicked => { root.configure-server(); }
+            }
+        }
+
+        if root.compact || root.medium: VerticalLayout {
+            spacing: 8px;
+            LineEdit {
+                min-height: Theme.touch-target;
+                max-height: Theme.touch-target;
+                placeholder-text: "Search recipes";
+                text <=> root.query;
+                edited => { root.filters-changed(root.query, root.category, root.difficulty); }
+            }
+            HorizontalLayout {
+                min-height: Theme.touch-target;
+                max-height: Theme.touch-target;
+                spacing: 8px;
+                ComboBox {
+                    model: root.category-options;
+                    current-value <=> root.category;
+                    selected(value) => { root.filters-changed(root.query, value, root.difficulty); }
+                }
+                ComboBox {
+                    model: root.difficulty-options;
+                    current-value <=> root.difficulty;
+                    selected(value) => { root.filters-changed(root.query, root.category, value); }
+                }
+            }
+        }
+
+        if !root.compact && !root.medium: HorizontalLayout {
+            min-height: Theme.touch-target;
+            max-height: Theme.touch-target;
+            spacing: 10px;
+            LineEdit {
+                horizontal-stretch: 2;
+                placeholder-text: "Search by title or ingredient";
+                text <=> root.query;
+                edited => { root.filters-changed(root.query, root.category, root.difficulty); }
+            }
+            ComboBox {
+                horizontal-stretch: 1;
+                model: root.category-options;
+                current-value <=> root.category;
+                selected(value) => { root.filters-changed(root.query, value, root.difficulty); }
+            }
+            ComboBox {
+                horizontal-stretch: 1;
+                model: root.difficulty-options;
+                current-value <=> root.difficulty;
+                selected(value) => { root.filters-changed(root.query, root.category, value); }
+            }
+            Button {
+                text: "Refresh";
+                clicked => { root.retry(); }
+            }
+        }
+
+        if root.loading || root.error: StatusView {
+            loading: root.loading;
+            error: root.error;
+            title: root.error-title;
+            message: root.status-message;
+            can-retry: root.can-retry;
+            retry => { root.retry(); }
+            vertical-stretch: 1;
+        }
+
+        if !root.loading && !root.error && root.recipes.length == 0: StatusView {
+            title: "No recipes found";
+            message: "Try clearing one of the filters.";
+            vertical-stretch: 1;
+        }
+
+        if !root.loading && !root.error && root.recipes.length > 0: recipe-grid := ScrollView {
+            mouse-drag-pan-enabled: true;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            vertical-stretch: 1;
+            viewport-width: self.visible-width;
+            viewport-height: Math.ceil(root.recipes.length / root.columns) * (root.card-height + root.gap);
+
+            for recipe[index] in root.recipes: RecipeCard {
+                x: Math.mod(index, root.columns) * (recipe-grid.visible-width / root.columns);
+                y: Math.floor(index / root.columns) * (root.card-height + root.gap);
+                width: recipe-grid.visible-width / root.columns - root.gap;
+                height: root.card-height;
+                recipe: recipe;
+                opened(id) => { root.open-recipe(id); }
+            }
+        }
+    }
+}

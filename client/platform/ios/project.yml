@@ -1,0 +1,24 @@
+name: RecipeRoom
+options:
+  bundleIdPrefix: net.reciperoom
+settings:
+  ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  RecipeRoom:
+    type: application
+    platform: iOS
+    deploymentTarget: "13.0"
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Recipe Room
+        NSLocalNetworkUsageDescription: Recipe Room connects to your home-core recipe server on the local network.
+        UILaunchScreen:
+          ImageRespectSafeAreaInsets: false
+    sources: []
+    postCompileScripts:
+      - name: Build Rust client
+        script: |
+          ./build_for_ios_with_cargo.bash
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(EXECUTABLE_PATH)

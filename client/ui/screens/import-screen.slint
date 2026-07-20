@@ -1,0 +1,136 @@
+import { Button, LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme/tokens.slint";
+import { StatusView } from "../components/status-view.slint";
+
+export struct ImportConflictData {
+    id: string,
+    incoming: string,
+    existing: string,
+    action: string,
+    rename-to: string,
+    show-rename: bool,
+}
+
+export component ImportScreen inherits Rectangle {
+    in-out property <string> file-path;
+    in property <[ImportConflictData]> conflicts;
+    in property <string> summary;
+    in property <string> creates;
+    in property <string> units;
+    in property <string> warnings;
+    in property <string> message;
+    in property <bool> compact;
+    in property <bool> loading;
+    in property <bool> error;
+    in property <bool> has-preview;
+    in property <bool> can-execute;
+    in property <bool> executing;
+    in property <bool> can-pick-file;
+    in property <string> media-policy;
+    callback choose-file();
+    callback preview(string);
+    callback cycle-conflict(string);
+    callback rename-conflict(string, string);
+    callback cycle-media-policy();
+    callback execute();
+    background: Theme.canvas;
+
+    VerticalLayout {
+        padding: root.compact ? 14px : 28px;
+        spacing: 14px;
+        Text { text: "Import recipes"; color: Theme.ink; font-size: root.compact ? 28px : 34px; font-weight: 800; }
+        Text { text: "Select a unified-schema JSON/JSONL file or a ZIP bundle with its media. Preview does not change server data."; color: Theme.ink-muted; font-size: 13px; wrap: word-wrap; }
+        HorizontalLayout {
+            min-height: Theme.touch-target;
+            max-height: Theme.touch-target;
+            spacing: 8px;
+            LineEdit { text <=> root.file-path; placeholder-text: "D:\\recipes\\recipe-import.zip"; horizontal-stretch: 1; accepted => { root.preview(root.file-path); } }
+            Button { visible: root.can-pick-file; text: "Choose file"; enabled: !root.loading && !root.executing; clicked => { root.choose-file(); } }
+            Button { text: root.loading ? "Loading..." : "Preview"; enabled: !root.loading && !root.executing && root.file-path != ""; clicked => { root.preview(root.file-path); } }
+        }
+        if root.loading: StatusView { loading: true; message: root.message; vertical-stretch: 1; }
+        if root.error: StatusView { error: true; title: "Could not preview import"; message: root.message; vertical-stretch: 1; }
+        if !root.loading && !root.error && !root.has-preview: StatusView { title: "No preview loaded"; message: "Enter the path to an import file, then choose Preview."; vertical-stretch: 1; }
+        if !root.loading && !root.error && root.has-preview: import-preview := ScrollView {
+            mouse-drag-pan-enabled: true;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            vertical-stretch: 1;
+            viewport-width: self.visible-width;
+            viewport-height: 450px + root.conflicts.length * 132px;
+            VerticalLayout {
+                width: import-preview.visible-width;
+                spacing: 12px;
+                Rectangle {
+                    min-height: 150px;
+                    background: Theme.surface;
+                    border-color: Theme.line;
+                    border-width: 1px;
+                    border-radius: Theme.radius;
+                    VerticalLayout {
+                        padding: 14px;
+                        spacing: 7px;
+                        Text { text: root.summary; color: Theme.ink; font-size: 16px; font-weight: 700; wrap: word-wrap; }
+                        Text { text: root.creates; color: Theme.accent-dark; font-size: 13px; wrap: word-wrap; }
+                        Text { text: root.units; color: Theme.ink-muted; font-size: 13px; wrap: word-wrap; }
+                        Text { visible: root.warnings != ""; text: root.warnings; color: Theme.danger; font-size: 12px; wrap: word-wrap; }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { text: root.message; color: Theme.ink-muted; font-size: 13px; wrap: word-wrap; horizontal-stretch: 1; vertical-alignment: center; }
+                    Button { text: root.media-policy; enabled: !root.executing; clicked => { root.cycle-media-policy(); } }
+                    Button { text: root.executing ? "Importing..." : "Import"; enabled: root.can-execute && !root.executing; clicked => { root.execute(); } }
+                }
+                Text { visible: root.conflicts.length > 0; text: "Conflicts"; color: Theme.ink; font-size: 20px; font-weight: 700; }
+                for item in root.conflicts: Rectangle {
+                    min-height: item.show-rename ? 124px : 92px;
+                    background: Theme.surface;
+                    border-color: Theme.line;
+                    border-width: 1px;
+                    border-radius: Theme.radius-small;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 7px;
+                        HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout {
+                                Text { text: item.incoming; color: Theme.ink; font-size: 16px; font-weight: 700; }
+                                Text { text: "Existing: " + item.existing; color: Theme.ink-muted; font-size: 12px; }
+                            }
+                            Button { text: item.action; clicked => { root.cycle-conflict(item.id); } }
+                        }
+                        if item.show-rename: HorizontalLayout {
+                            min-height: Theme.touch-target;
+                            max-height: Theme.touch-target;
+                            spacing: 8px;
+                            rename-editor := LineEdit {
+                                text: item.rename-to;
+                                placeholder-text: "New recipe name";
+                                horizontal-stretch: 1;
+                                accepted => { root.rename-conflict(item.id, self.text); }
+                            }
+                            Button {
+                                text: "Use name";
+                                clicked => { root.rename-conflict(item.id, rename-editor.text); }
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    min-height: 62px;
+                    background: Theme.surface-muted;
+                    border-radius: Theme.radius-small;
+                    Text {
+                        text: root.conflicts.length == 0 ? "No recipe conflicts detected." : "Click each action to cycle Update, Skip, and Rename. Import uses the selected choices.";
+                        color: Theme.ink-muted;
+                        font-size: 13px;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                        x: 14px;
+                        width: parent.width - 28px;
+                    }
+                }
+            }
+        }
+    }
+}

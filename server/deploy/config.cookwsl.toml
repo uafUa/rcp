@@ -1,0 +1,11 @@
+# Remote config for the `cookwsl` deployment target.
+
+[server]
+host = "0.0.0.0"
+port = 50051
+
+[database]
+path = "./data/recipes.db"
+
+[photos]
+storage_path = "./data/photos"

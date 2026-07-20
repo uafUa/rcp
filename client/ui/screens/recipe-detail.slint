@@ -1,0 +1,473 @@
+import { Button, ComboBox, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme/tokens.slint";
+import { StatusView } from "../components/status-view.slint";
+
+export struct RecipeDetailData {
+    id: string,
+    title: string,
+    description: string,
+    category: string,
+    difficulty: string,
+    tags: string,
+    total-time: string,
+    servings: string,
+    yield-description: string,
+    temperature: string,
+    can-scale: bool,
+}
+
+export struct DetailIngredientData {
+    section: string,
+    show-section: bool,
+    name: string,
+    quantity: string,
+    original-quantity: string,
+    unit: string,
+    notes: string,
+    scaled: bool,
+    sub-recipe: bool,
+    sub-recipe-id: string,
+    sub-recipe-name: string,
+    sub-recipe-preview: string,
+}
+
+export struct DetailInstructionData {
+    step: int,
+    description: string,
+    duration: string,
+}
+
+component SummaryPanel inherits Rectangle {
+    in property <RecipeDetailData> recipe;
+    in property <image> hero-image;
+    in property <bool> has-hero-image;
+    in property <[string]> form-options;
+    in-out property <string> selected-form;
+    in property <bool> scaling;
+    in property <string> scaling-factor;
+    in property <string> scaling-adjustment;
+    in property <string> scaling-warnings;
+    in property <string> notice;
+    callback scale-to-form(string);
+    callback add-to-shopping-list();
+
+    background: transparent;
+    min-height: 650px;
+
+    VerticalLayout {
+        spacing: 14px;
+        Rectangle {
+            min-height: 245px;
+            max-height: 245px;
+            background: Theme.surface-muted;
+            border-radius: Theme.radius;
+            clip: true;
+            Image {
+                visible: root.has-hero-image;
+                source: root.hero-image;
+                image-fit: cover;
+            }
+            Text {
+                visible: !root.has-hero-image;
+                text: "RECIPE";
+                color: Theme.ink-muted;
+                font-size: 13px;
+                letter-spacing: 2px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: root.recipe.title;
+            color: Theme.ink;
+            font-size: 34px;
+            font-weight: 800;
+            wrap: word-wrap;
+        }
+        Text {
+            visible: root.recipe.description != "";
+            text: root.recipe.description;
+            color: Theme.ink-muted;
+            font-size: 15px;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.recipe.category + "  /  " + root.recipe.difficulty;
+            color: Theme.accent-dark;
+            font-size: 14px;
+            font-weight: 600;
+            wrap: word-wrap;
+        }
+        Text {
+            visible: root.recipe.tags != "";
+            text: root.recipe.tags;
+            color: Theme.ink-muted;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+        Text {
+            text: root.recipe.total-time + "   " + root.recipe.servings
+                + (root.recipe.temperature == "" ? "" : "   " + root.recipe.temperature);
+            color: Theme.ink-muted;
+            font-size: 14px;
+            wrap: word-wrap;
+        }
+        Text {
+            visible: root.recipe.yield-description != "";
+            text: "Yield: " + root.recipe.yield-description;
+            color: Theme.ink-muted;
+            font-size: 13px;
+            wrap: word-wrap;
+        }
+        Rectangle { min-height: 1px; max-height: 1px; background: Theme.line; }
+        Text {
+            visible: root.recipe.can-scale;
+            text: "Scale to baking form";
+            color: Theme.ink;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        ComboBox {
+            min-height: Theme.touch-target;
+            max-height: Theme.touch-target;
+            visible: root.recipe.can-scale;
+            model: root.form-options;
+            current-value <=> root.selected-form;
+            enabled: !root.scaling;
+            selected(value) => { root.scale-to-form(value); }
+        }
+        Text {
+            visible: !root.recipe.can-scale;
+            text: "Scaling requires an original baking form.";
+            color: Theme.ink-muted;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+        Text {
+            visible: root.scaling;
+            text: "Calculating scaled quantities...";
+            color: Theme.ink-muted;
+            font-size: 13px;
+        }
+        Text {
+            visible: !root.scaling && root.scaling-factor != "";
+            text: "Scale " + root.scaling-factor
+                + (root.scaling-adjustment == "" ? "" : "  /  " + root.scaling-adjustment);
+            color: Theme.success;
+            font-size: 13px;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+        Text {
+            visible: root.scaling-warnings != "";
+            text: root.scaling-warnings;
+            color: Theme.danger;
+            font-size: 12px;
+            wrap: word-wrap;
+        }
+        Button {
+            text: "Add to Shopping List";
+            clicked => { root.add-to-shopping-list(); }
+        }
+        Text {
+            visible: root.notice != "";
+            text: root.notice;
+            color: Theme.success;
+            font-size: 12px;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+component IngredientPanel inherits Rectangle {
+    in property <[DetailIngredientData]> ingredients;
+    callback open-sub-recipe(string);
+    background: Theme.surface;
+    border-color: Theme.line;
+    border-width: 1px;
+    border-radius: Theme.radius;
+    min-height: 88px + root.ingredients.length * 76px;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 8px;
+        Text {
+            text: "Ingredients";
+            color: Theme.ink;
+            font-size: 24px;
+            font-weight: 800;
+            min-height: 34px;
+        }
+        if root.ingredients.length == 0: Text {
+            text: "No ingredients recorded.";
+            color: Theme.ink-muted;
+            font-size: 14px;
+        }
+        for ingredient in root.ingredients: ingredient-row := VerticalLayout {
+            property <bool> expanded: false;
+            spacing: 4px;
+            min-height: ingredient.show-section ? 72px : 54px;
+            if ingredient.show-section: Text {
+                text: ingredient.section;
+                color: Theme.accent-dark;
+                font-size: 12px;
+                font-weight: 700;
+                letter-spacing: 1px;
+            }
+            Rectangle {
+                min-height: ingredient.notes == "" ? 48px : 66px;
+                background: ingredient.sub-recipe ? Theme.surface-muted : transparent;
+                border-color: ingredient.sub-recipe ? Theme.accent : transparent;
+                border-width: ingredient.sub-recipe ? 1px : 0px;
+                border-radius: Theme.radius-small;
+                VerticalLayout {
+                    padding-left: ingredient.sub-recipe ? 10px : 2px;
+                    padding-right: 8px;
+                    spacing: 3px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text {
+                            text: ingredient.quantity
+                                + (ingredient.unit == "" ? "" : " " + ingredient.unit)
+                                + "  "
+                                + (ingredient.sub-recipe ? ingredient.sub-recipe-name : ingredient.name)
+                                + (ingredient.scaled ? "  (was " + ingredient.original-quantity + ")" : "");
+                            color: ingredient.scaled ? Theme.success : Theme.ink;
+                            font-size: 14px;
+                            font-weight: ingredient.sub-recipe ? 700 : 500;
+                            wrap: word-wrap;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                    }
+                    Text {
+                        visible: ingredient.notes != "";
+                        text: ingredient.notes;
+                        color: Theme.ink-muted;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                        min-height: 18px;
+                    }
+                    if ingredient.sub-recipe: HorizontalLayout {
+                        spacing: 8px;
+                        Button {
+                            text: ingredient-row.expanded ? "Hide ingredients" : "Show ingredients";
+                            enabled: ingredient.sub-recipe-preview != "";
+                            clicked => { ingredient-row.expanded = !ingredient-row.expanded; }
+                        }
+                        Button {
+                            text: "Open full recipe";
+                            enabled: ingredient.sub-recipe-id != "";
+                            clicked => { root.open-sub-recipe(ingredient.sub-recipe-id); }
+                        }
+                    }
+                }
+            }
+            if expanded && ingredient.sub-recipe-preview != "": Rectangle {
+                min-height: 60px;
+                background: Theme.canvas;
+                border-radius: Theme.radius-small;
+                Text {
+                    x: 12px;
+                    y: 10px;
+                    width: parent.width - 24px;
+                    height: parent.height - 20px;
+                    text: ingredient.sub-recipe-preview;
+                    color: Theme.ink-muted;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+component InstructionPanel inherits Rectangle {
+    in property <[DetailInstructionData]> instructions;
+    background: Theme.surface;
+    border-color: Theme.line;
+    border-width: 1px;
+    border-radius: Theme.radius;
+    min-height: 88px + root.instructions.length * 80px;
+
+    VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+        Text {
+            text: "Instructions";
+            color: Theme.ink;
+            font-size: 24px;
+            font-weight: 800;
+            min-height: 34px;
+        }
+        if root.instructions.length == 0: Text {
+            text: "No instructions recorded.";
+            color: Theme.ink-muted;
+            font-size: 14px;
+        }
+        for instruction in root.instructions: HorizontalLayout {
+            spacing: 12px;
+            min-height: 66px;
+            Rectangle {
+                min-width: 32px;
+                max-width: 32px;
+                min-height: 32px;
+                max-height: 32px;
+                background: Theme.accent;
+                border-radius: Theme.radius-small;
+                Text {
+                    text: instruction.step;
+                    color: white;
+                    font-size: 14px;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            VerticalLayout {
+                spacing: 4px;
+                horizontal-stretch: 1;
+                Text {
+                    text: instruction.description;
+                    color: Theme.ink;
+                    font-size: 14px;
+                    wrap: word-wrap;
+                }
+                Text {
+                    visible: instruction.duration != "";
+                    text: instruction.duration;
+                    color: Theme.ink-muted;
+                    font-size: 12px;
+                }
+            }
+        }
+    }
+}
+
+export component RecipeDetailScreen inherits Rectangle {
+    in property <RecipeDetailData> recipe;
+    in property <[DetailIngredientData]> ingredients;
+    in property <[DetailInstructionData]> instructions;
+    in property <image> hero-image;
+    in property <bool> has-hero-image;
+    in property <[string]> form-options;
+    in-out property <string> selected-form;
+    in property <bool> compact;
+    in property <bool> medium;
+    in property <bool> loading;
+    in property <bool> error;
+    in property <string> error-message;
+    in property <bool> scaling;
+    in property <string> scaling-factor;
+    in property <string> scaling-adjustment;
+    in property <string> scaling-warnings;
+    in property <string> notice;
+    callback close();
+    callback retry();
+    callback open-sub-recipe(string);
+    callback scale-to-form(string);
+    callback add-to-shopping-list();
+
+    background: Theme.canvas;
+
+    VerticalLayout {
+        padding: root.compact ? 14px : 24px;
+        spacing: 14px;
+        HorizontalLayout {
+            min-height: Theme.touch-target;
+            Button { text: "Back"; clicked => { root.close(); } }
+            Rectangle { horizontal-stretch: 1; background: transparent; }
+            Text {
+                visible: !root.loading && !root.error;
+                text: "Recipe detail";
+                color: Theme.ink-muted;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+
+        if root.loading || root.error: StatusView {
+            loading: root.loading;
+            error: root.error;
+            title: root.error ? "Could not load recipe" : "Loading recipe";
+            message: root.error ? root.error-message : "Fetching ingredients and instructions...";
+            can-retry: root.error;
+            retry => { root.retry(); }
+            vertical-stretch: 1;
+        }
+
+        if !root.loading && !root.error: detail-scroll := ScrollView {
+            mouse-drag-pan-enabled: true;
+            horizontal-scrollbar-policy: ScrollBarPolicy.always-off;
+            vertical-stretch: 1;
+            viewport-width: self.visible-width;
+
+            if root.compact: VerticalLayout {
+                width: detail-scroll.visible-width;
+                spacing: 16px;
+                SummaryPanel {
+                    recipe: root.recipe;
+                    hero-image: root.hero-image;
+                    has-hero-image: root.has-hero-image;
+                    form-options: root.form-options;
+                    selected-form <=> root.selected-form;
+                    scaling: root.scaling;
+                    scaling-factor: root.scaling-factor;
+                    scaling-adjustment: root.scaling-adjustment;
+                    scaling-warnings: root.scaling-warnings;
+                    notice: root.notice;
+                    scale-to-form(value) => { root.scale-to-form(value); }
+                    add-to-shopping-list => { root.add-to-shopping-list(); }
+                }
+                IngredientPanel {
+                    ingredients: root.ingredients;
+                    open-sub-recipe(id) => { root.open-sub-recipe(id); }
+                }
+                InstructionPanel { instructions: root.instructions; }
+            }
+
+            if !root.compact: HorizontalLayout {
+                width: detail-scroll.visible-width;
+                spacing: 20px;
+                SummaryPanel {
+                    min-width: root.medium ? 300px : 350px;
+                    max-width: root.medium ? 340px : 430px;
+                    recipe: root.recipe;
+                    hero-image: root.hero-image;
+                    has-hero-image: root.has-hero-image;
+                    form-options: root.form-options;
+                    selected-form <=> root.selected-form;
+                    scaling: root.scaling;
+                    scaling-factor: root.scaling-factor;
+                    scaling-adjustment: root.scaling-adjustment;
+                    scaling-warnings: root.scaling-warnings;
+                    notice: root.notice;
+                    scale-to-form(value) => { root.scale-to-form(value); }
+                    add-to-shopping-list => { root.add-to-shopping-list(); }
+                }
+                if root.medium: VerticalLayout {
+                    spacing: 16px;
+                    horizontal-stretch: 1;
+                    IngredientPanel {
+                        ingredients: root.ingredients;
+                        open-sub-recipe(id) => { root.open-sub-recipe(id); }
+                    }
+                    InstructionPanel { instructions: root.instructions; }
+                }
+                if !root.medium: HorizontalLayout {
+                    spacing: 16px;
+                    horizontal-stretch: 1;
+                    IngredientPanel {
+                        ingredients: root.ingredients;
+                        open-sub-recipe(id) => { root.open-sub-recipe(id); }
+                        horizontal-stretch: 1;
+                    }
+                    InstructionPanel {
+                        instructions: root.instructions;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+    }
+}

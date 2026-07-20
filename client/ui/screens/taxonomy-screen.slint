@@ -1,0 +1,135 @@
+import { Button, ComboBox, LineEdit, ListView } from "std-widgets.slint";
+import { Theme } from "../theme/tokens.slint";
+import { StatusView } from "../components/status-view.slint";
+
+export struct TaxonomyItemData {
+    id: string,
+    name: string,
+    path: string,
+    count: string,
+    depth: int,
+    selected: bool,
+}
+
+export component TaxonomyScreen inherits Rectangle {
+    in property <[TaxonomyItemData]> items;
+    in property <[string]> type-options;
+    in-out property <string> selected-type;
+    in property <[string]> parent-options;
+    in-out property <string> selected-parent;
+    in-out property <string> selected-name;
+    in property <string> selected-id;
+    in property <string> selected-path;
+    in property <bool> compact;
+    in property <bool> loading;
+    in property <bool> mutating;
+    in property <bool> error;
+    in property <string> message;
+    callback change-type(string);
+    callback select-node(string);
+    callback create-node(string, string);
+    callback rename-node(string, string);
+    callback move-node(string, string);
+    callback delete-node(string);
+    background: Theme.canvas;
+    property <string> new-name;
+    property <bool> delete-armed: false;
+
+    VerticalLayout {
+        padding: root.compact ? 14px : 28px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 12px;
+            Text { text: "Taxonomy"; color: Theme.ink; font-size: root.compact ? 28px : 34px; font-weight: 800; horizontal-stretch: 1; }
+            ComboBox {
+                min-height: Theme.touch-target;
+                max-height: Theme.touch-target;
+                model: root.type-options;
+                current-value <=> root.selected-type;
+                selected(value) => { root.delete-armed = false; root.change-type(value); }
+            }
+        }
+        Text { visible: root.message != ""; text: root.message; color: root.error ? Theme.danger : Theme.success; font-size: 13px; wrap: word-wrap; }
+        if root.loading: StatusView { loading: true; message: "Loading taxonomy tree..."; vertical-stretch: 1; }
+        if !root.loading: Rectangle {
+            min-height: 118px;
+            background: Theme.surface;
+            border-color: Theme.line;
+            border-width: 1px;
+            border-radius: Theme.radius;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 9px;
+                Text { text: "Create node"; color: Theme.ink; font-size: 17px; font-weight: 700; }
+                LineEdit { min-height: Theme.touch-target; max-height: Theme.touch-target; text <=> root.new-name; placeholder-text: "New taxonomy name"; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button { text: "Add at root"; enabled: !root.mutating && root.new-name != ""; clicked => { root.create-node(root.new-name, "No parent"); root.new-name = ""; } }
+                    Button { text: "Add as child"; enabled: !root.mutating && root.new-name != "" && root.selected-id != ""; clicked => { root.create-node(root.new-name, root.selected-path); root.new-name = ""; } }
+                }
+            }
+        }
+        if !root.loading: Rectangle {
+            visible: root.selected-id != "";
+            min-height: 184px;
+            background: Theme.surface;
+            border-color: Theme.accent;
+            border-width: 1px;
+            border-radius: Theme.radius;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 8px;
+                Text { text: "Move or delete selected node"; color: Theme.ink; font-size: 17px; font-weight: 700; }
+                ComboBox { min-height: Theme.touch-target; max-height: Theme.touch-target; model: root.parent-options; current-value <=> root.selected-parent; }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Button { text: "Move"; enabled: !root.mutating; clicked => { root.delete-armed = false; root.move-node(root.selected-id, root.selected-parent); } }
+                    Button {
+                        text: root.delete-armed ? "Confirm delete" : "Delete";
+                        enabled: !root.mutating;
+                        clicked => {
+                            if root.delete-armed { root.delete-node(root.selected-id); root.delete-armed = false; }
+                            else { root.delete-armed = true; }
+                        }
+                    }
+                }
+            }
+        }
+        if !root.loading && root.items.length == 0: StatusView { title: "No taxonomy nodes"; message: "Create the first node above."; vertical-stretch: 1; }
+        if !root.loading && root.items.length > 0: ListView {
+            mouse-drag-pan-enabled: true;
+            for item in root.items: Rectangle {
+                min-height: 66px;
+                background: item.selected ? Theme.surface-muted : Theme.surface;
+                border-color: item.selected ? Theme.accent : Theme.line;
+                border-width: 1px;
+                border-radius: Theme.radius-small;
+                accessible-role: list-item;
+                accessible-label: item.name;
+                accessible-description: item.path + (item.count == "" ? "" : ", used by " + item.count + " items");
+                accessible-action-default => {
+                    if !item.selected { root.delete-armed = false; root.select-node(item.id); }
+                }
+                HorizontalLayout {
+                    padding: 10px;
+                    padding-left: 10px + item.depth * 22px;
+                    spacing: 8px;
+                    VerticalLayout {
+                        spacing: 2px;
+                        if !item.selected: Text { text: item.name; color: Theme.ink; font-size: 16px; font-weight: 700; }
+                        if item.selected: HorizontalLayout {
+                            min-height: Theme.touch-target;
+                            max-height: Theme.touch-target;
+                            spacing: 8px;
+                            LineEdit { text <=> root.selected-name; horizontal-stretch: 1; accepted => { root.rename-node(root.selected-id, root.selected-name); } }
+                            Button { text: "Save name"; enabled: !root.mutating && root.selected-name != ""; clicked => { root.rename-node(root.selected-id, root.selected-name); } }
+                        }
+                        Text { text: item.path; color: Theme.ink-muted; font-size: 12px; }
+                    }
+                    Text { visible: item.count != ""; text: item.count; color: Theme.accent-dark; font-size: 12px; font-weight: 700; vertical-alignment: center; }
+                }
+                if !item.selected: TouchArea { clicked => { root.delete-armed = false; root.select-node(item.id); } }
+            }
+        }
+    }
+}

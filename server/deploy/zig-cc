@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+args=()
+for arg in "$@"; do
+  case "$arg" in
+    --target=*)
+      target="${arg#--target=}"
+      target="${target/-unknown-linux-gnu/-linux-gnu}"
+      args+=("-target" "$target")
+      ;;
+    *)
+      args+=("$arg")
+      ;;
+  esac
+done
+
+exec "$HOME/.local/zig/zig" cc "${args[@]}"

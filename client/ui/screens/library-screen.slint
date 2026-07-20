@@ -1,0 +1,82 @@
+import { ComboBox, LineEdit, ListView } from "std-widgets.slint";
+import { Theme } from "../theme/tokens.slint";
+import { StatusView } from "../components/status-view.slint";
+
+export struct LibraryItemData {
+    title: string,
+    subtitle: string,
+    detail: string,
+    extra: string,
+    badge: string,
+    depth: int,
+}
+
+export component LibraryScreen inherits Rectangle {
+    in property <string> page;
+    in property <string> heading;
+    in property <[LibraryItemData]> items;
+    in property <[string]> secondary-options;
+    in-out property <string> secondary-value;
+    in property <bool> compact;
+    in property <bool> loading;
+    in property <bool> error;
+    in property <string> error-message;
+    callback filter(string, string);
+    background: Theme.canvas;
+    property <string> query;
+
+    VerticalLayout {
+        padding: root.compact ? 14px : 28px;
+        spacing: 16px;
+        Text { text: root.heading; color: Theme.ink; font-size: root.compact ? 28px : 34px; font-weight: 800; }
+        if root.page != "taxonomy": LineEdit {
+            min-height: Theme.touch-target;
+            max-height: Theme.touch-target;
+            placeholder-text: "Search library";
+            text <=> root.query;
+            edited => { root.filter(root.query, root.secondary-value); }
+        }
+        ComboBox {
+            min-height: Theme.touch-target;
+            max-height: Theme.touch-target;
+            visible: root.secondary-options.length > 1;
+            model: root.secondary-options;
+            current-value <=> root.secondary-value;
+            selected(value) => { root.filter(root.query, value); }
+        }
+        if root.loading || root.error: StatusView {
+            loading: root.loading;
+            error: root.error;
+            title: "Could not load " + root.heading;
+            message: root.error ? root.error-message : "Loading from home-core...";
+            vertical-stretch: 1;
+        }
+        if !root.loading && !root.error && root.items.length == 0: StatusView {
+            title: "No items found";
+            message: "Try changing the search or filter.";
+            vertical-stretch: 1;
+        }
+        if !root.loading && !root.error && root.items.length > 0: ListView {
+            mouse-drag-pan-enabled: true;
+            for item in root.items: Rectangle {
+                min-height: 94px;
+                background: Theme.surface;
+                border-color: Theme.line;
+                border-width: 1px;
+                border-radius: Theme.radius-small;
+                VerticalLayout {
+                    padding: 14px;
+                    padding-left: 14px + item.depth * 24px;
+                    spacing: 5px;
+                    HorizontalLayout {
+                        Text { text: item.title; color: Theme.ink; font-size: 17px; font-weight: 700; horizontal-stretch: 1; }
+                        Text { visible: item.badge != ""; text: item.badge; color: Theme.accent-dark; font-size: 12px; font-weight: 700; }
+                    }
+                    Text { visible: item.subtitle != ""; text: item.subtitle; color: Theme.accent-dark; font-size: 13px; wrap: word-wrap; }
+                    Text { visible: item.detail != ""; text: item.detail; color: Theme.ink-muted; font-size: 12px; wrap: word-wrap; }
+                    Text { visible: item.extra != ""; text: item.extra; color: Theme.ink-muted; font-size: 12px; wrap: word-wrap; }
+                }
+            }
+        }
+    }
+}
