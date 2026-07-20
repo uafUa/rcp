@@ -29,6 +29,12 @@ Active repository.
   passed live gRPC, streamed-thumbnail, 420-row, search, rotation, modal/
   keyboard, Android document-provider, background/resume, retry, and recovery
   checks on a Galaxy Tab SM-X920 running Android 16/API 36.
+- The complete Qt client also builds with the Qt 6.11.1 macOS and iOS kits on
+  an Apple Silicon Mac running Xcode 26.6. All seven focused macOS tests pass.
+  The x86_64 iOS simulator bundle links and launches under Rosetta with Xcode's
+  universal iOS 26.5 runtime. The iPad Pro simulator loads all seven Mini1
+  recipes over direct LAN gRPC, streams the available image, and survives a
+  background/foreground transition.
 - Qt Stage 1 also passes live full-photo, grouped detail, server scaling,
   original-quantity, sub-recipe parent restoration, rotation, and
   background/resume checks on the same devices.
@@ -75,10 +81,12 @@ Active repository.
 - `doc/design.md` and `doc/requirements.md` are useful but mix implemented behavior with broader design intent; verify against code when making contract changes.
 - Server runtime paths depend on launch directory, which can create accidental alternate databases/config files if commands are run from the wrong place.
 - Mini1 runtime validation now passes for recipe listing and streamed thumbnails.
-- iOS runtime validation remains outstanding for the native POC.
-- The Qt POC's Windows and Android runtime gates pass. Its iOS gate requires a
-  macOS/Xcode host and an iPhone or iPad. Debug Android resource measurements
-  are not a release comparison and still need a matching Flutter benchmark.
+- iOS physical-device validation remains outstanding for the native POC. The
+  simulator foundation passes, but device validation needs an Apple Development
+  identity, provisioning profile, and connected iPhone or iPad. Touch-driven
+  picker, keyboard, rotation, and permission-prompt checks remain. Debug
+  Android resource measurements are not a release comparison and still need a
+  matching Flutter benchmark.
 - Qt/MinGW is not suitable for this full schema's debug build because the
   generated protobuf registration unit exceeds PE/COFF limits; use MSVC 2022.
 - Desktop taxonomy drag/drop remains optional follow-up work; explicit Move is

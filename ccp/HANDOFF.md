@@ -29,6 +29,11 @@
   pass. Galaxy Tab SM-X920 validation also passes native ZIP selection,
   preview/conflict interaction, rotation state retention, disposable-server
   Replace-media execution, provenance/media review, and background/resume.
+- Established the Apple build host at SSH alias `macbook-ios`. The complete Qt
+  client builds with both macOS and iOS Qt 6.11.1 kits under Xcode 26.6, and all
+  seven focused macOS tests pass. The x86_64 iOS simulator bundle launches
+  under Rosetta with Xcode's universal runtime, loads all seven Mini1 recipes
+  over direct LAN gRPC, streams an image, and resumes from the background.
 
 ## Key Decisions
 
@@ -41,7 +46,7 @@
 
 ## Remaining Questions
 
-- Whether Qt passes its remaining Stage 5 iOS, release-resource,
+- Whether Qt passes its remaining Stage 5 iOS interaction, release-resource,
   and GPLv3/App Store gates and should then replace Flutter as the product
   client.
 - Whether the repo should eventually replace the stale top-level README with a Flutter-first overview.

@@ -105,6 +105,84 @@ preview and conflict controls, rotation, Replace-media execution, provenance and
 original-media review, and background/resume. Do not perform destructive import
 validation against the normal Mini1 database.
 
+## macOS host validation
+
+The macOS kit exercises the same QML, C++, generated protobuf, and Qt GRPC code
+as iOS while retaining runnable host-side tests. Install a host `protoc` (for
+example, Homebrew `protobuf`) before configuring:
+
+```bash
+export PATH="/opt/homebrew/bin:$HOME/Qt/Tools/CMake/CMake.app/Contents/bin:$HOME/Qt/Tools/Ninja:$PATH"
+
+"$HOME/Qt/6.11.1/macos/bin/qt-cmake" \
+    -S qt_client -B build/qt-client-macos -G Ninja \
+    -DCMAKE_BUILD_TYPE=Debug
+cmake --build build/qt-client-macos --parallel
+ctest --test-dir build/qt-client-macos --output-on-failure -E live
+```
+
+## iOS build
+
+Qt 6.11's prebuilt simulator libraries are x86_64. On an Apple Silicon Mac,
+Rosetta and Xcode 26's universal iOS simulator runtime are therefore required.
+Replace the default arm64-only runtime in Xcode's Components settings, or
+download and install the universal runtime explicitly:
+
+```bash
+mkdir -p "$HOME/Downloads/XcodePlatforms"
+xcodebuild -downloadPlatform iOS \
+    -exportPath "$HOME/Downloads/XcodePlatforms" \
+    -buildVersion 26.5 -architectureVariant universal
+```
+
+The command installs the runtime locally and also writes an
+`iphonesimulator_*.exportedBundle` under the export directory. That exported
+copy is only needed to install the same runtime on another Mac and may be
+removed after the local runtime reports both `x86_64` and `arm64` in
+`xcrun simctl runtime list -j`.
+
+Keep at least 20 GB free before installing the universal runtime and building
+the client. CoreSimulator also creates runtime caches and per-device data; low
+disk space can surface as an unrelated app-installation or signing error.
+
+Configure and build the simulator application with the x86_64 architecture:
+
+```bash
+export PATH="/opt/homebrew/bin:$HOME/Qt/Tools/CMake/CMake.app/Contents/bin:$HOME/Qt/Tools/Ninja:$PATH"
+
+"$HOME/Qt/6.11.1/ios/bin/qt-cmake" \
+    -S qt_client -B build/qt-client-ios-simulator -G Xcode \
+    -DBUILD_TESTING=OFF \
+    -DCMAKE_OSX_SYSROOT=iphonesimulator \
+    -DCMAKE_OSX_ARCHITECTURES=x86_64 \
+    -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO \
+    -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED=NO
+cmake --build build/qt-client-ios-simulator \
+    --config Debug --target recipe-qt-client --parallel
+
+APP="build/qt-client-ios-simulator/Debug-iphonesimulator/recipe-qt-client.app"
+codesign --force --deep --sign - "$APP"
+xcrun simctl install booted "$APP"
+xcrun simctl launch booted org.reciperoom.client
+```
+
+The CMake example disables development signing so it can build without an
+Apple account. Apply the ad-hoc signature before simulator installation; the
+simulator may otherwise install the bundle but hang before creating the app
+process.
+
+A physical-device build uses `iphoneos` and `arm64`, and requires an Apple
+Development signing identity, development team, provisioning, and a connected
+device. Set the endpoint to the home-core server's LAN address; an iOS device
+cannot use the development PC's loopback tunnel through `127.0.0.1`.
+
+The x86_64 simulator build was validated on an Apple Silicon Mac with Xcode
+26.6's universal iOS 26.5 runtime. An iPad Pro simulator launched the client,
+loaded all seven Mini1 recipes over direct local-network gRPC, streamed the
+available recipe image, and retained the running client across background and
+foreground transitions. Physical-device permission prompts and touch-driven
+picker, keyboard, and rotation checks remain release gates.
+
 ## License
 
 SPDX license identifier: `GPL-3.0-only`. See `LICENSE`.

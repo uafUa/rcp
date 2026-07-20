@@ -49,7 +49,7 @@ Dialog {
                 Label {
                     text: qsTr("Home-core connection")
                     color: "#fffaf0"
-                    font.family: "Palatino Linotype"
+                    font.family: Theme.displayFontFamily
                     font.pixelSize: 23
                     font.weight: Font.DemiBold
                 }

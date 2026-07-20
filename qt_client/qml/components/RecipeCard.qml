@@ -96,7 +96,7 @@ Item {
                 width: parent.width
                 text: root.recipeName
                 color: "#20362e"
-                font.family: "Palatino Linotype"
+                font.family: Theme.displayFontFamily
                 font.pixelSize: 20
                 font.weight: Font.DemiBold
                 elide: Text.ElideRight

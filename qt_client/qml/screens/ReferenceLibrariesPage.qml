@@ -47,7 +47,7 @@ Item {
                         Layout.fillWidth: true
                         text: root.library.title
                         color: "#20362e"
-                        font.family: "Palatino Linotype"
+                        font.family: Theme.displayFontFamily
                         font.pixelSize: root.compact ? 25 : 32
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
@@ -259,7 +259,7 @@ Item {
                                     text: root.library.section === "forms" ? "F"
                                           : root.library.section === "units" ? "U" : "I"
                                     color: "#315143"
-                                    font.family: "Palatino Linotype"
+                                    font.family: Theme.displayFontFamily
                                     font.pixelSize: 19
                                     font.weight: Font.Bold
                                 }
@@ -271,7 +271,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: itemDelegate.modelData.title
                                     color: "#20362e"
-                                    font.family: "Palatino Linotype"
+                                    font.family: Theme.displayFontFamily
                                     font.pixelSize: 20
                                     font.weight: Font.DemiBold
                                     elide: Text.ElideRight
@@ -381,7 +381,7 @@ Item {
                   ? qsTr("Could not load %1").arg(root.library.title.toLowerCase())
                   : qsTr("No matching entries")
             color: "#294238"
-            font.family: "Palatino Linotype"
+            font.family: Theme.displayFontFamily
             font.pixelSize: 23
         }
         Label {

@@ -36,7 +36,7 @@ Item {
                     Label {
                         text: qsTr("Shopping workspace")
                         color: "#20362e"
-                        font.family: "Palatino Linotype"
+                        font.family: Theme.displayFontFamily
                         font.pixelSize: root.compact ? 25 : 32
                         font.weight: Font.DemiBold
                     }
@@ -107,7 +107,7 @@ Item {
                         Label {
                             text: qsTr("Select recipes")
                             color: "#20362e"
-                            font.family: "Palatino Linotype"
+                            font.family: Theme.displayFontFamily
                             font.pixelSize: 23
                             font.weight: Font.DemiBold
                         }
@@ -261,7 +261,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: qsTr("Shopping list")
                                 color: "#20362e"
-                                font.family: "Palatino Linotype"
+                                font.family: Theme.displayFontFamily
                                 font.pixelSize: 23
                                 font.weight: Font.DemiBold
                             }
@@ -344,7 +344,7 @@ Item {
                                         Layout.fillWidth: true
                                         text: ingredientRow.modelData.category
                                         color: "#8b593f"
-                                        font.family: "Palatino Linotype"
+                                        font.family: Theme.displayFontFamily
                                         font.pixelSize: 19
                                         font.weight: Font.DemiBold
                                     }

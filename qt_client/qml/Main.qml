@@ -86,7 +86,7 @@ ApplicationWindow {
                     Label {
                         text: qsTr("Recipe\nRoom")
                         color: "#fff8e9"
-                        font.family: "Palatino Linotype"
+                        font.family: Theme.displayFontFamily
                         font.pixelSize: 34
                         font.weight: Font.DemiBold
                         lineHeight: 0.88
@@ -212,7 +212,7 @@ ApplicationWindow {
                             Label {
                                 text: root.compact ? qsTr("Recipe Room") : qsTr("The recipe library")
                                 color: "#20362e"
-                                font.family: "Palatino Linotype"
+                                font.family: Theme.displayFontFamily
                                 font.pixelSize: root.compact ? 25 : 32
                                 font.weight: Font.DemiBold
                             }
@@ -478,7 +478,7 @@ ApplicationWindow {
                 text: root.backend.recipeModel.sourceCount === 0
                       ? qsTr("No recipes arrived") : qsTr("No matching recipes")
                 color: "#294238"
-                font.family: "Palatino Linotype"
+                font.family: Theme.displayFontFamily
                 font.pixelSize: 24
             }
             Button {

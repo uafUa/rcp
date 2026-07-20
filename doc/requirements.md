@@ -311,3 +311,4 @@ The system SHALL support 3 taxonomy types using one shared structure:
 33. WHEN the Qt client offers taxonomy reparenting THEN explicit Move SHALL remain available on desktop, tablet, and mobile even if desktop drag/drop is added later.
 34. WHEN Stage 3 is accepted THEN shopping and taxonomy flows SHALL be validated against Mini1 on Windows and physical Android, including expanded and compact layouts, rotation, and background/resume.
 35. WHEN Stage 4 is accepted THEN import preview and execution SHALL pass focused tests plus an isolated live-server contract, and the complete picker/preview/rotation/execution flow SHALL be validated on physical Android before the stage is marked device-complete.
+36. WHEN the iOS client connects directly to a home-core server THEN its bundle SHALL declare why local-network access is needed and SHALL permit local IP endpoints without enabling unrestricted network loads.

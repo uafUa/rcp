@@ -67,7 +67,7 @@ Item {
                     Label {
                         text: qsTr("Taxonomy studio")
                         color: "#20362e"
-                        font.family: "Palatino Linotype"
+                        font.family: Theme.displayFontFamily
                         font.pixelSize: root.compact ? 25 : 32
                         font.weight: Font.DemiBold
                     }
@@ -288,7 +288,7 @@ Item {
                                     id: nameLabel
                                     text: taxonomyRow.modelData.name
                                     color: "#243f34"
-                                    font.family: "Palatino Linotype"
+                                    font.family: Theme.displayFontFamily
                                     font.pixelSize: 18
                                     font.weight: Font.DemiBold
                                     verticalAlignment: Text.AlignVCenter
@@ -414,7 +414,7 @@ Item {
                  && root.taxonomy.nodeCount === 0
         text: qsTr("No %1 yet").arg(root.taxonomy.title.toLowerCase())
         color: "#50675c"
-        font.family: "Palatino Linotype"
+        font.family: Theme.displayFontFamily
         font.pixelSize: 23
     }
 

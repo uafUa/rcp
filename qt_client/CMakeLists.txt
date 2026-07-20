@@ -72,10 +72,15 @@ qt_add_executable(recipe-qt-client
     src/taxonomy_controller.h
 )
 
+set_source_files_properties(qml/Theme.qml PROPERTIES
+    QT_QML_SINGLETON_TYPE TRUE
+)
+
 qt_add_qml_module(recipe-qt-client
     URI RecipeRoom
     VERSION 1.0
     QML_FILES
+        qml/Theme.qml
         qml/Main.qml
         qml/components/ConnectionDialog.qml
         qml/components/RecipeCard.qml
@@ -111,6 +116,16 @@ set_target_properties(recipe-qt-client PROPERTIES
     MACOSX_BUNDLE_BUNDLE_NAME "Recipe Room"
     MACOSX_BUNDLE_GUI_IDENTIFIER "org.reciperoom.client"
 )
+
+if(IOS)
+    # iOS requires a purpose string before opening connections to a home-core
+    # server on the local network. Keep the rest of the bundle metadata aligned
+    # with Qt's generated defaults in the checked-in template.
+    set_target_properties(recipe-qt-client PROPERTIES
+        MACOSX_BUNDLE_INFO_PLIST
+            "${CMAKE_CURRENT_SOURCE_DIR}/platform/ios/Info.plist.in"
+    )
+endif()
 
 if(ANDROID)
     set_target_properties(recipe-qt-client PROPERTIES

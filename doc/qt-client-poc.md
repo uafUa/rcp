@@ -4,8 +4,9 @@
 
 Approved and implemented on 2026-07-19. This proof of concept evaluates Qt
 6.11, QML, C++, Qt Protobuf, and Qt GRPC as the candidate mobile-client stack.
-The Windows and physical Android gates pass. The iOS gate remains pending a
-macOS/Xcode host and device.
+The Windows, physical Android, and iOS simulator foundation gates pass. macOS
+host compilation and focused tests also pass; physical-device interaction
+checks remain.
 
 This document is now the historical POC record. Continued Windows/Android
 implementation was approved after those gates passed and is tracked in
@@ -100,9 +101,9 @@ Rules:
 - repeat the Android interaction checks on an iPhone or iPad
 - verify native document selection and local-network permissions
 
-iOS is an external gate until a macOS/Xcode host is available. Its absence does
-not invalidate Windows/Android POC findings, but Qt cannot replace Flutter until
-the iOS gate passes.
+The macOS/Xcode host is available and simulator foundation checks pass.
+Physical-device checks remain gates, and Qt cannot replace Flutter until they
+pass.
 
 ## Measurements
 
@@ -175,6 +176,25 @@ Measured debug artifacts and process values:
 The size and memory values are debug-build measurements and are not suitable
 for a Flutter-versus-Qt product comparison. A signed release build and an
 equivalent Flutter measurement are required before cutover.
+
+### Apple host and iOS build
+
+- The full client and all seven focused non-live tests build and pass with the
+  Qt 6.11.1 macOS kit, Xcode 26.6, and AppleClang on Apple Silicon.
+- The Qt 6.11.1 iOS kit compiles and links the complete unsigned x86_64
+  simulator bundle, including generated Qt Protobuf and Qt GRPC code.
+- Qt's prebuilt iOS simulator libraries are x86_64. Xcode 26 on Apple Silicon
+  needs the universal iOS simulator runtime to execute this bundle under
+  Rosetta; the default arm64-only runtime rejects it before launch. With the
+  universal runtime installed, the iPad Pro simulator launches successfully.
+- The simulator loaded all seven Mini1 recipes over direct LAN gRPC, streamed
+  the available photo, rendered the expanded iPad layout, and retained the
+  running client across background and foreground transitions.
+- The installed bundle contains the local-network purpose string and local ATS
+  exception. Direct LAN access works in the simulator; the physical-device
+  permission alert still needs hands-on validation.
+- Physical-device execution remains pending an Apple Development identity,
+  provisioning profile, and connected iPhone or iPad.
 
 ## Current Decision
 

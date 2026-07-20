@@ -49,7 +49,7 @@ Item {
                     Label {
                         text: qsTr("Import workshop")
                         color: "#20362e"
-                        font.family: "Palatino Linotype"
+                        font.family: Theme.displayFontFamily
                         font.pixelSize: root.compact ? 25 : 32
                         font.weight: Font.DemiBold
                     }
@@ -228,7 +228,7 @@ Item {
                     visible: root.importer.hasPreview
                     text: qsTr("Recipes in this import")
                     color: "#20362e"
-                    font.family: "Palatino Linotype"
+                    font.family: Theme.displayFontFamily
                     font.pixelSize: 21
                     font.weight: Font.DemiBold
                 }
@@ -286,7 +286,7 @@ Item {
                     Label {
                         text: qsTr("Name conflicts")
                         color: "#20362e"
-                        font.family: "Palatino Linotype"
+                        font.family: Theme.displayFontFamily
                         font.pixelSize: 21
                         font.weight: Font.DemiBold
                     }

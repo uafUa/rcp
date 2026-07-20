@@ -93,7 +93,7 @@ Item {
                     text: root.detail.title.length > 0
                           ? root.detail.title : qsTr("Recipe")
                     color: "#fff8e9"
-                    font.family: "Palatino Linotype"
+                    font.family: Theme.displayFontFamily
                     font.pixelSize: root.compact ? 23 : 29
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
@@ -177,7 +177,7 @@ Item {
                         Layout.fillWidth: true
                         text: root.detail.title
                         color: "#20362e"
-                        font.family: "Palatino Linotype"
+                        font.family: Theme.displayFontFamily
                         font.pixelSize: root.compact ? 30 : 40
                         font.weight: Font.DemiBold
                         wrapMode: Text.WordWrap
@@ -352,7 +352,7 @@ Item {
                 width: content.innerWidth
                 text: qsTr("Ingredients")
                 color: "#20362e"
-                font.family: "Palatino Linotype"
+                font.family: Theme.displayFontFamily
                 font.pixelSize: root.compact ? 28 : 32
                 font.weight: Font.DemiBold
             }
@@ -475,7 +475,7 @@ Item {
                 width: content.innerWidth
                 text: qsTr("Instructions")
                 color: "#20362e"
-                font.family: "Palatino Linotype"
+                font.family: Theme.displayFontFamily
                 font.pixelSize: root.compact ? 28 : 32
                 font.weight: Font.DemiBold
                 topPadding: 4
@@ -549,7 +549,7 @@ Item {
                     width: parent.width
                     text: qsTr("Import provenance")
                     color: "#20362e"
-                    font.family: "Palatino Linotype"
+                    font.family: Theme.displayFontFamily
                     font.pixelSize: root.compact ? 28 : 32
                     font.weight: Font.DemiBold
                     topPadding: 4

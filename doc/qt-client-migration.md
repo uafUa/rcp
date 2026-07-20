@@ -172,8 +172,10 @@ A stage is complete only when it:
 
 ## Deferred Gates
 
-- iOS runtime validation remains external until a macOS/Xcode host and device
-  are available.
+- iOS compilation and the simulator foundation checks pass on the available
+  macOS/Xcode host. Physical-device validation still requires signing assets
+  plus a connected iPhone or iPad, including touch-driven picker, keyboard,
+  rotation, and permission-prompt checks.
 - Flutter removal remains a separate decision after full parity and release
   comparison.
 - Accessibility parity is not a release requirement by owner decision, but

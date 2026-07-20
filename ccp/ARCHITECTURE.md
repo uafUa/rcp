@@ -182,7 +182,9 @@ Detailed schema/design references:
 - Qt runtime validation passes from Windows and a physical Android tablet for
   the POC and Stages 1-4. Stage 4 covers native ZIP selection, preview/conflict
   state, rotation, disposable-server execution, provenance/media review, and
-  background/resume. macOS/iOS validation remains an external gate.
+  background/resume. macOS compilation and focused tests pass. The iOS
+  simulator foundation also passes under Rosetta with Xcode's universal
+  runtime; physical-device interaction and signing remain external gates.
 - Photo reads and deletes derive paths from configured storage plus the database
   filename. Persisted path strings are not trusted because copied databases may
   contain separators from another operating system.
